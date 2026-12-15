@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   MapPin,
@@ -10,6 +11,9 @@ import {
   QrCode,
   Loader2,
   BookOpen,
+  Play,
+  History,
+  Shield,
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { RosterUpload } from "./roster-upload";
@@ -46,6 +50,11 @@ export function DashboardClient({ userEmail, initialCourses }: DashboardClientPr
 
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [startingCourseId, setStartingCourseId] = useState<string | null>(null);
+  const [sessionError, setSessionError] = useState<{
+    courseId: string;
+    message: string;
+  } | null>(null);
 
   function useCurrentLocation() {
     if (!navigator.geolocation) {
@@ -103,6 +112,32 @@ export function DashboardClient({ userEmail, initialCourses }: DashboardClientPr
     }
   }
 
+  async function handleStartSession(courseId: string) {
+    if (startingCourseId) return;
+    setSessionError(null);
+    setStartingCourseId(courseId);
+
+    try {
+      const res = await fetch("/api/sessions", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ course_id: courseId }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data.session?.id) {
+        throw new Error(data.error ?? "Failed to start live session");
+      }
+
+      router.push(`/dashboard/sessions/${data.session.id}/projector`);
+    } catch (err) {
+      setSessionError({
+        courseId,
+        message: err instanceof Error ? err.message : "Failed to start live session",
+      });
+      setStartingCourseId(null);
+    }
+  }
+
   async function handleSignOut() {
     const supabase = createClient();
     await supabase.auth.signOut();
@@ -118,8 +153,15 @@ export function DashboardClient({ userEmail, initialCourses }: DashboardClientPr
             <QrCode className="h-5 w-5 text-teal-700" aria-hidden="true" />
             <span>Attendance</span>
           </div>
-          <div className="flex items-center gap-4">
+          <div className="flex items-center gap-3 sm:gap-4">
             <span className="hidden text-xs text-slate-500 sm:inline">{userEmail}</span>
+            <Link
+              href="/dashboard/admin"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-medium text-slate-700 transition hover:bg-slate-50"
+            >
+              <Shield className="h-3.5 w-3.5 text-teal-700" aria-hidden="true" />
+              Admin
+            </Link>
             <button
               type="button"
               onClick={handleSignOut}
@@ -310,8 +352,35 @@ export function DashboardClient({ userEmail, initialCourses }: DashboardClientPr
                       Geofence: {c.default_lat.toFixed(4)}, {c.default_lng.toFixed(4)} · {c.default_radius_m}m
                     </p>
                   </div>
-                  <div className="mt-4 border-t border-slate-100 pt-3 text-xs text-slate-500">
-                    Live QR sessions coming in Slice 2
+                  <div className="mt-4 border-t border-slate-100 pt-3">
+                    {sessionError?.courseId === c.id && (
+                      <p role="alert" className="mb-2 text-xs text-red-600">
+                        {sessionError.message}
+                      </p>
+                    )}
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <button
+                        type="button"
+                        onClick={() => void handleStartSession(c.id)}
+                        disabled={startingCourseId !== null}
+                        className="inline-flex items-center gap-1.5 rounded-lg bg-teal-700 px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-teal-800 disabled:opacity-50"
+                      >
+                        {startingCourseId === c.id ? (
+                          <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+                        ) : (
+                          <Play className="h-3.5 w-3.5" aria-hidden="true" />
+                        )}
+                        Start Live Session
+                      </button>
+
+                      <Link
+                        href={`/dashboard/courses/${c.id}`}
+                        className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 px-3 py-2 text-xs font-medium text-slate-700 transition hover:bg-slate-50"
+                      >
+                        <History className="h-3.5 w-3.5" aria-hidden="true" />
+                        Sessions
+                      </Link>
+                    </div>
                   </div>
                 </div>
               );
