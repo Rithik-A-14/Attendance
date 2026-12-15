@@ -1,0 +1,324 @@
+"use client";
+
+import { useState } from "react";
+import { useRouter } from "next/navigation";
+import {
+  MapPin,
+  Plus,
+  Users,
+  LogOut,
+  QrCode,
+  Loader2,
+  BookOpen,
+} from "lucide-react";
+import { createClient } from "@/lib/supabase/client";
+import { RosterUpload } from "./roster-upload";
+import type { NormalizedStudentRow } from "@/lib/roster/parse-spreadsheet";
+
+export interface CourseSummary {
+  id: string;
+  code: string;
+  name: string;
+  default_lat: number;
+  default_lng: number;
+  default_radius_m: number;
+  strict_roster: boolean;
+  course_students?: { count: number }[];
+}
+
+interface DashboardClientProps {
+  userEmail: string;
+  initialCourses: CourseSummary[];
+}
+
+export function DashboardClient({ userEmail, initialCourses }: DashboardClientProps) {
+  const router = useRouter();
+  const [courses, setCourses] = useState<CourseSummary[]>(initialCourses);
+  const [showForm, setShowForm] = useState(initialCourses.length === 0);
+
+  const [code, setCode] = useState("");
+  const [name, setName] = useState("");
+  const [lat, setLat] = useState("");
+  const [lng, setLng] = useState("");
+  const [radius, setRadius] = useState("100");
+  const [strictRoster, setStrictRoster] = useState(false);
+  const [students, setStudents] = useState<NormalizedStudentRow[]>([]);
+
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  function useCurrentLocation() {
+    if (!navigator.geolocation) {
+      setError("Geolocation is not supported by your browser.");
+      return;
+    }
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        setLat(pos.coords.latitude.toFixed(6));
+        setLng(pos.coords.longitude.toFixed(6));
+        setError(null);
+      },
+      (err) => setError(`Location error: ${err.message}`),
+      { enableHighAccuracy: true, timeout: 10000 }
+    );
+  }
+
+  async function handleCreateCourse(e: React.FormEvent) {
+    e.preventDefault();
+    setError(null);
+    setSubmitting(true);
+
+    try {
+      const res = await fetch("/api/courses", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          code,
+          name,
+          default_lat: Number(lat),
+          default_lng: Number(lng),
+          default_radius_m: Number(radius),
+          strict_roster: strictRoster,
+          students,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data.error ?? "Failed to create classroom");
+      }
+
+      setCourses((prev) => [
+        { ...data.course, course_students: [{ count: data.studentCount ?? 0 }] },
+        ...prev,
+      ]);
+      setCode("");
+      setName("");
+      setStudents([]);
+      setShowForm(false);
+      router.refresh();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to create classroom");
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  async function handleSignOut() {
+    const supabase = createClient();
+    await supabase.auth.signOut();
+    router.push("/login");
+    router.refresh();
+  }
+
+  return (
+    <div className="min-h-screen bg-slate-50 text-slate-900">
+      <header className="border-b border-slate-200 bg-white">
+        <div className="mx-auto flex max-w-5xl items-center justify-between px-6 py-4">
+          <div className="flex items-center gap-2 font-semibold text-slate-900">
+            <QrCode className="h-5 w-5 text-teal-700" aria-hidden="true" />
+            <span>Attendance</span>
+          </div>
+          <div className="flex items-center gap-4">
+            <span className="hidden text-xs text-slate-500 sm:inline">{userEmail}</span>
+            <button
+              type="button"
+              onClick={handleSignOut}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-medium text-slate-700 transition hover:bg-slate-50"
+            >
+              <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
+              Sign Out
+            </button>
+          </div>
+        </div>
+      </header>
+
+      <main className="mx-auto max-w-5xl px-6 py-8">
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <h1 className="text-2xl font-bold tracking-tight text-slate-900">Classrooms</h1>
+            <p className="mt-1 text-sm text-slate-600">
+              Create classrooms, upload student Excel rosters, and launch live QR sessions.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => setShowForm((v) => !v)}
+            className="inline-flex items-center gap-1.5 rounded-lg bg-teal-700 px-4 py-2 text-sm font-semibold text-white transition hover:bg-teal-800"
+          >
+            <Plus className="h-4 w-4" aria-hidden="true" />
+            {showForm ? "Cancel" : "New Classroom"}
+          </button>
+        </div>
+
+        {showForm && (
+          <form
+            onSubmit={handleCreateCourse}
+            className="mt-6 space-y-5 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm"
+          >
+            <h2 className="text-lg font-semibold text-slate-900">Create Classroom</h2>
+
+            {error && (
+              <div role="alert" className="rounded-lg border border-red-200 bg-red-50 px-3.5 py-2.5 text-sm text-red-700">
+                {error}
+              </div>
+            )}
+
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div>
+                <label htmlFor="courseCode" className="block text-sm font-medium text-slate-700">
+                  Course Code
+                </label>
+                <input
+                  id="courseCode"
+                  type="text"
+                  required
+                  value={code}
+                  onChange={(e) => setCode(e.target.value)}
+                  placeholder="CS101"
+                  className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-teal-700 focus:outline-none"
+                />
+              </div>
+              <div>
+                <label htmlFor="courseName" className="block text-sm font-medium text-slate-700">
+                  Classroom / Course Name
+                </label>
+                <input
+                  id="courseName"
+                  type="text"
+                  required
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                  placeholder="Data Structures — Section A"
+                  className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-teal-700 focus:outline-none"
+                />
+              </div>
+            </div>
+
+            <div className="grid gap-4 sm:grid-cols-3">
+              <div>
+                <label htmlFor="lat" className="block text-sm font-medium text-slate-700">
+                  Classroom Latitude
+                </label>
+                <input
+                  id="lat"
+                  type="number"
+                  step="any"
+                  required
+                  value={lat}
+                  onChange={(e) => setLat(e.target.value)}
+                  placeholder="12.9716"
+                  className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-teal-700 focus:outline-none"
+                />
+              </div>
+              <div>
+                <label htmlFor="lng" className="block text-sm font-medium text-slate-700">
+                  Classroom Longitude
+                </label>
+                <input
+                  id="lng"
+                  type="number"
+                  step="any"
+                  required
+                  value={lng}
+                  onChange={(e) => setLng(e.target.value)}
+                  placeholder="77.5946"
+                  className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-teal-700 focus:outline-none"
+                />
+              </div>
+              <div>
+                <label htmlFor="radius" className="block text-sm font-medium text-slate-700">
+                  Geofence Radius (m)
+                </label>
+                <input
+                  id="radius"
+                  type="number"
+                  min={10}
+                  max={5000}
+                  required
+                  value={radius}
+                  onChange={(e) => setRadius(e.target.value)}
+                  className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-teal-700 focus:outline-none"
+                />
+              </div>
+            </div>
+
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <button
+                type="button"
+                onClick={useCurrentLocation}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
+              >
+                <MapPin className="h-3.5 w-3.5 text-teal-700" aria-hidden="true" />
+                Use My Current Location
+              </button>
+
+              <label className="inline-flex items-center gap-2 text-xs text-slate-700">
+                <input
+                  type="checkbox"
+                  checked={strictRoster}
+                  onChange={(e) => setStrictRoster(e.target.checked)}
+                  className="rounded border-slate-300 text-teal-700 focus:ring-teal-700"
+                />
+                Strict roster mode (only enrolled students can check in)
+              </label>
+            </div>
+
+            <RosterUpload onStudentsReady={setStudents} />
+
+            <div className="flex justify-end">
+              <button
+                type="submit"
+                disabled={submitting}
+                className="inline-flex items-center gap-2 rounded-lg bg-teal-700 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-teal-800 disabled:opacity-50"
+              >
+                {submitting && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
+                Save Classroom
+              </button>
+            </div>
+          </form>
+        )}
+
+        <section className="mt-8 grid gap-4 sm:grid-cols-2">
+          {courses.length === 0 ? (
+            <div className="col-span-full rounded-2xl border border-dashed border-slate-300 bg-white p-10 text-center">
+              <BookOpen className="mx-auto h-8 w-8 text-slate-400" aria-hidden="true" />
+              <p className="mt-3 text-sm font-medium text-slate-700">No classrooms yet</p>
+              <p className="mt-1 text-xs text-slate-500">
+                Create your first classroom above and upload a student Excel sheet.
+              </p>
+            </div>
+          ) : (
+            courses.map((c) => {
+              const count = c.course_students?.[0]?.count ?? 0;
+              return (
+                <div
+                  key={c.id}
+                  className="flex flex-col justify-between rounded-2xl border border-slate-200 bg-white p-5 shadow-sm"
+                >
+                  <div>
+                    <div className="flex items-center justify-between">
+                      <span className="rounded-md bg-teal-50 px-2 py-0.5 text-xs font-semibold text-teal-800">
+                        {c.code}
+                      </span>
+                      <span className="inline-flex items-center gap-1 text-xs text-slate-500">
+                        <Users className="h-3.5 w-3.5" aria-hidden="true" />
+                        {count} students
+                      </span>
+                    </div>
+                    <h3 className="mt-2.5 text-base font-semibold text-slate-900">{c.name}</h3>
+                    <p className="mt-1 text-xs text-slate-500">
+                      Geofence: {c.default_lat.toFixed(4)}, {c.default_lng.toFixed(4)} · {c.default_radius_m}m
+                    </p>
+                  </div>
+                  <div className="mt-4 border-t border-slate-100 pt-3 text-xs text-slate-500">
+                    Live QR sessions coming in Slice 2
+                  </div>
+                </div>
+              );
+            })
+          )}
+        </section>
+      </main>
+    </div>
+  );
+}
