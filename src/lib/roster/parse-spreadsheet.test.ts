@@ -48,7 +48,13 @@ describe("parseSpreadsheetBuffer", () => {
     expect(parsed.suggestedMapping.college_email).toBe("Mail ID");
     expect(parsed.suggestedMapping.phone).toBe("Mobile");
 
-    const mapped = applyRosterMapping(parsed, parsed.suggestedMapping);
+    if (!parsed.suggestedMapping.roll_no) {
+      throw new Error("Expected roll_no mapping");
+    }
+    const mapped = applyRosterMapping(parsed, {
+      ...parsed.suggestedMapping,
+      roll_no: parsed.suggestedMapping.roll_no,
+    });
     expect(mapped).toEqual([
       {
         roll_no: "1RV24CS001",
