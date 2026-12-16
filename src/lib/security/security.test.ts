@@ -67,6 +67,23 @@ describe("qr-token", () => {
     }
   });
 
+  it("rejects QR_SIGNING_SECRET shorter than 32 characters", () => {
+    const signed = signQrToken({ sessionId: "sess-1" });
+    process.env.QR_SIGNING_SECRET = "too-short-secret-31-chars-12345";
+
+    expect(() => signQrToken({ sessionId: "sess-1" })).toThrow(/32 characters/);
+
+    const verified = verifyQrToken(signed.token);
+    expect(verified.valid).toBe(false);
+    if (!verified.valid) {
+      expect(verified.reason.toLowerCase()).toContain("secret");
+    }
+
+    process.env.QR_SIGNING_SECRET = "   short-padded   ";
+    expect(() => signQrToken({ sessionId: "sess-1" })).toThrow(/32 characters/);
+    expect(verifyQrToken(signed.token).valid).toBe(false);
+  });
+
   it("rejects malformed tokens", () => {
     const malformedInputs = [
       "",
@@ -110,7 +127,7 @@ describe("qr-token", () => {
       reason: expect.stringMatching(/signature/i),
     });
 
-    process.env.QR_SIGNING_SECRET = "another-secret";
+    process.env.QR_SIGNING_SECRET = "another-test-qr-signing-secret-at-least-32-bytes";
     expect(verifyQrToken(token)).toEqual({
       valid: false,
       reason: expect.stringMatching(/signature/i),
@@ -204,16 +221,22 @@ describe("device", () => {
     expect(hash1).not.toBe(otherHash);
     expect(hash1).not.toBe(id);
 
-    process.env.QR_SIGNING_SECRET = "rotated-secret";
+    process.env.QR_SIGNING_SECRET = "rotated-test-qr-signing-secret-at-least-32-bytes";
     expect(hashDeviceId(id)).not.toBe(hash1);
   });
 
-  it("throws when QR_SIGNING_SECRET or rawId is missing", () => {
+  it("throws when QR_SIGNING_SECRET or rawId is missing or secret is shorter than 32 characters", () => {
     expect(() => hashDeviceId("")).toThrow();
     expect(() => hashDeviceId("   ")).toThrow();
 
     delete process.env.QR_SIGNING_SECRET;
     expect(() => hashDeviceId("device-1")).toThrow(/QR_SIGNING_SECRET/);
+
+    process.env.QR_SIGNING_SECRET = "short-secret";
+    expect(() => hashDeviceId("device-1")).toThrow(/32 characters/);
+
+    process.env.QR_SIGNING_SECRET = "   padded-short   ";
+    expect(() => hashDeviceId("device-1")).toThrow(/32 characters/);
   });
 });
 
@@ -262,7 +285,7 @@ describe("validation/session", () => {
       const res = checkinPayloadSchema.safeParse({
         token: "abc.def",
         roll_no: "  CS2401 ",
-        college_email: " Student@College.EDU ",
+        college_email: " Student@VelTech.EDU.IN ",
         phone: "+91 98765 43210",
         lat: "12.9716",
         lng: "77.5946",
@@ -271,17 +294,17 @@ describe("validation/session", () => {
       expect(res.success).toBe(true);
       if (res.success) {
         expect(res.data.roll_no).toBe("CS2401");
-        expect(res.data.college_email).toBe("student@college.edu");
+        expect(res.data.college_email).toBe("student@veltech.edu.in");
         expect(res.data.lat).toBe(12.9716);
         expect(res.data.lng).toBe(77.5946);
       }
     });
 
-    it("rejects invalid email, phone, coordinates, empty strings, or bad selfie data URL", () => {
+    it("rejects invalid email, non-veltech email, phone, coordinates, empty strings, or bad selfie data URL", () => {
       const base = {
         token: "abc.def",
         roll_no: "CS2401",
-        college_email: "student@college.edu",
+        college_email: "student@veltech.edu.in",
         phone: "9876543210",
         lat: 12.9716,
         lng: 77.5946,
@@ -289,6 +312,7 @@ describe("validation/session", () => {
 
       expect(checkinPayloadSchema.safeParse({ ...base, token: "  " }).success).toBe(false);
       expect(checkinPayloadSchema.safeParse({ ...base, college_email: "not-an-email" }).success).toBe(false);
+      expect(checkinPayloadSchema.safeParse({ ...base, college_email: "student@gmail.com" }).success).toBe(false);
       expect(checkinPayloadSchema.safeParse({ ...base, phone: "123" }).success).toBe(false);
       expect(checkinPayloadSchema.safeParse({ ...base, phone: "-------" }).success).toBe(false);
       expect(checkinPayloadSchema.safeParse({ ...base, lat: "" }).success).toBe(false);
@@ -311,7 +335,7 @@ describe("validation/session", () => {
       expect(
         overrideAttendanceSchema.safeParse({
           roll_no: "CS2401",
-          college_email: "Student@Uni.edu",
+          college_email: "Student@VelTech.edu.in",
           phone: "9876543210",
           status: "excused",
         }).success

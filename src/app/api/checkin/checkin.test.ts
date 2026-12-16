@@ -46,6 +46,7 @@ interface MockDbOptions {
   enrolledStudents?: EnrolledStudent[];
   uploadError?: { message: string } | null;
   insertError?: { code?: string; message: string } | null;
+  recheckSessionStatus?: string;
 }
 
 function unescapeLike(pattern: string): string {
@@ -78,6 +79,8 @@ function createMockAdmin(options: MockDbOptions = {}) {
   }> = [];
   const removedFiles: Array<{ bucket: string; paths: string[] }> = [];
   const insertedRecords: Array<Record<string, unknown>> = [];
+  const deletedRecordIds: string[] = [];
+  let sessionQueryCount = 0;
 
   const client = {
     from(table: string) {
@@ -87,10 +90,23 @@ function createMockAdmin(options: MockDbOptions = {}) {
             return {
               eq() {
                 return {
-                  maybeSingle: async () => ({
-                    data: session,
-                    error: null,
-                  }),
+                  maybeSingle: async () => {
+                    sessionQueryCount += 1;
+                    if (
+                      session &&
+                      sessionQueryCount > 1 &&
+                      options.recheckSessionStatus !== undefined
+                    ) {
+                      return {
+                        data: { ...session, status: options.recheckSessionStatus },
+                        error: null,
+                      };
+                    }
+                    return {
+                      data: session,
+                      error: null,
+                    };
+                  },
                 };
               },
             };
@@ -157,6 +173,14 @@ function createMockAdmin(options: MockDbOptions = {}) {
               },
             };
           },
+          delete() {
+            return {
+              eq: async (_col: string, id: string) => {
+                deletedRecordIds.push(id);
+                return { data: null, error: null };
+              },
+            };
+          },
         };
       }
 
@@ -185,7 +209,13 @@ function createMockAdmin(options: MockDbOptions = {}) {
     },
   };
 
-  return { client, uploadedFiles, removedFiles, insertedRecords };
+  return {
+    client,
+    uploadedFiles,
+    removedFiles,
+    insertedRecords,
+    deletedRecordIds,
+  };
 }
 
 function makeRequest(body: unknown): Request {
@@ -249,7 +279,7 @@ describe("POST /api/checkin", () => {
       makeRequest({
         token: "tampered.token",
         roll_no: "CS2401",
-        college_email: "cs2401@college.edu",
+        college_email: "cs2401@veltech.edu.in",
         phone: "9876543210",
         lat: 12.9716,
         lng: 77.5946,
@@ -265,7 +295,7 @@ describe("POST /api/checkin", () => {
       makeRequest({
         token,
         roll_no: "CS2401",
-        college_email: "cs2401@college.edu",
+        college_email: "cs2401@veltech.edu.in",
         phone: "9876543210",
         lat: 12.9716,
         lng: 77.5946,
@@ -287,7 +317,7 @@ describe("POST /api/checkin", () => {
       makeRequest({
         token,
         roll_no: "CS2401",
-        college_email: "cs2401@college.edu",
+        college_email: "cs2401@veltech.edu.in",
         phone: "9876543210",
         lat: 12.9716,
         lng: 77.5946,
@@ -317,7 +347,7 @@ describe("POST /api/checkin", () => {
       makeRequest({
         token,
         roll_no: "CS2401",
-        college_email: "cs2401@college.edu",
+        college_email: "cs2401@veltech.edu.in",
         phone: "9876543210",
         lat: 12.9716,
         lng: 77.5946,
@@ -337,7 +367,7 @@ describe("POST /api/checkin", () => {
       makeRequest({
         token,
         roll_no: "CS2401",
-        college_email: "cs2401@college.edu",
+        college_email: "cs2401@veltech.edu.in",
         phone: "9876543210",
         lat: 12.9736,
         lng: 77.5946,
@@ -363,7 +393,7 @@ describe("POST /api/checkin", () => {
       makeRequest({
         token,
         roll_no: "CS2401",
-        college_email: "cs2401@college.edu",
+        college_email: "cs2401@veltech.edu.in",
         phone: "9876543210",
         lat: 12.9716,
         lng: 77.5946,
@@ -378,7 +408,7 @@ describe("POST /api/checkin", () => {
       makeRequest({
         token,
         roll_no: "CS2401",
-        college_email: "cs2401@college.edu",
+        college_email: "cs2401@veltech.edu.in",
         phone: "9876543210",
         lat: 12.9716,
         lng: 77.5946,
@@ -411,7 +441,7 @@ describe("POST /api/checkin", () => {
         {
           id: "stu-1",
           roll_no: "CS2401",
-          college_email: "cs2401@college.edu",
+          college_email: "cs2401@veltech.edu.in",
         },
       ],
     });
@@ -421,7 +451,7 @@ describe("POST /api/checkin", () => {
       makeRequest({
         token,
         roll_no: "CS9999",
-        college_email: "outsider@college.edu",
+        college_email: "outsider@veltech.edu.in",
         phone: "9876543210",
         lat: 12.9716,
         lng: 77.5946,
@@ -456,7 +486,7 @@ describe("POST /api/checkin", () => {
         {
           id: "stu-1",
           roll_no: "CS2401",
-          college_email: "Alice@College.EDU",
+          college_email: "Alice@VelTech.edu.in",
         },
       ],
     });
@@ -467,7 +497,7 @@ describe("POST /api/checkin", () => {
       makeRequest({
         token,
         roll_no: "cs2401",
-        college_email: "other@college.edu",
+        college_email: "other@veltech.edu.in",
         phone: "9876543210",
         lat: 12.9716,
         lng: 77.5946,
@@ -481,7 +511,7 @@ describe("POST /api/checkin", () => {
       makeRequest({
         token,
         roll_no: "ALT-01",
-        college_email: "alice@college.edu",
+        college_email: "alice@veltech.edu.in",
         phone: "9876543210",
         lat: 12.9716,
         lng: 77.5946,
@@ -505,7 +535,7 @@ describe("POST /api/checkin", () => {
       makeRequest({
         token,
         roll_no: "CS2401",
-        college_email: "cs2401@college.edu",
+        college_email: "cs2401@veltech.edu.in",
         phone: "9876543210",
         lat: 12.9716,
         lng: 77.5946,
@@ -523,6 +553,53 @@ describe("POST /api/checkin", () => {
     expect(db.removedFiles[0].paths).toEqual([db.uploadedFiles[0].path]);
   });
 
+  it("returns 403 and cleans up record + selfie if session closes mid-flight", async () => {
+    const { token } = signQrToken({ sessionId: SESSION_ID });
+    const db = createMockAdmin({ recheckSessionStatus: "closed" });
+    mockCreateAdminClient.mockReturnValue(db.client);
+
+    const res = await POST(
+      makeRequest({
+        token,
+        roll_no: "CS2401",
+        college_email: "cs2401@veltech.edu.in",
+        phone: "9876543210",
+        lat: 12.9716,
+        lng: 77.5946,
+        selfie_data_url: SAMPLE_SELFIE,
+      })
+    );
+
+    expect(res.status).toBe(403);
+    const body = await res.json();
+    expect(body.error).toMatch(/already ended/i);
+    expect(db.insertedRecords).toHaveLength(1);
+    expect(db.deletedRecordIds).toEqual(["rec-1"]);
+    expect(db.uploadedFiles).toHaveLength(1);
+    expect(db.removedFiles).toHaveLength(1);
+    expect(db.removedFiles[0].paths).toEqual([db.uploadedFiles[0].path]);
+  });
+
+  it("rejects check-in when QR_SIGNING_SECRET is shorter than 32 characters", async () => {
+    const { token } = signQrToken({ sessionId: SESSION_ID });
+    process.env.QR_SIGNING_SECRET = "too-short-secret";
+
+    const res = await POST(
+      makeRequest({
+        token,
+        roll_no: "CS2401",
+        college_email: "cs2401@veltech.edu.in",
+        phone: "9876543210",
+        lat: 12.9716,
+        lng: 77.5946,
+        selfie_data_url: SAMPLE_SELFIE,
+      })
+    );
+
+    expect(res.status).toBe(401);
+    expect(mockCreateAdminClient).not.toHaveBeenCalled();
+  });
+
   it("returns 201, uploads selfie, records attendance, and sets HTTP-only device cookie", async () => {
     const { token } = signQrToken({ sessionId: SESSION_ID });
     const db = createMockAdmin();
@@ -532,7 +609,7 @@ describe("POST /api/checkin", () => {
       makeRequest({
         token,
         roll_no: "CS2401",
-        college_email: "CS2401@College.EDU",
+        college_email: "CS2401@VelTech.edu.in",
         phone: "+91 98765 43210",
         lat: 12.9718,
         lng: 77.5946,
@@ -544,7 +621,7 @@ describe("POST /api/checkin", () => {
     const body = await res.json();
     expect(body.record.status).toBe("present");
     expect(body.record.roll_no).toBe("CS2401");
-    expect(body.record.college_email).toBe("cs2401@college.edu");
+    expect(body.record.college_email).toBe("cs2401@veltech.edu.in");
     expect(body.course.code).toBe("CS101");
 
     expect(db.uploadedFiles).toHaveLength(1);
@@ -568,7 +645,7 @@ describe("POST /api/checkin", () => {
     expect(db.insertedRecords[0]).toMatchObject({
       session_id: SESSION_ID,
       roll_no: "CS2401",
-      college_email: "cs2401@college.edu",
+      college_email: "cs2401@veltech.edu.in",
       phone: "+91 98765 43210",
       device_hash: hashDeviceId(cookie!.value),
       status: "present",
@@ -588,7 +665,7 @@ describe("POST /api/checkin", () => {
       makeRequest({
         token,
         roll_no: "CS2402",
-        college_email: "cs2402@college.edu",
+        college_email: "cs2402@veltech.edu.in",
         phone: "9876543211",
         lat: 12.9716,
         lng: 77.5946,

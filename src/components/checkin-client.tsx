@@ -4,6 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { isAllowedVeltechEmail } from "@/lib/validation/email";
 import {
   AlertCircle,
   Camera,
@@ -416,6 +417,14 @@ export function CheckinClient() {
     const trimmedEmail = collegeEmail.trim().toLowerCase();
     const trimmedPhone = phone.trim();
 
+    if (!isAllowedVeltechEmail(trimmedEmail)) {
+      setSubmitError({
+        status: 400,
+        message: "Only @veltech.edu.in email addresses are allowed.",
+      });
+      return;
+    }
+
     saveStudentProfile({
       roll_no: trimmedRoll,
       college_email: trimmedEmail,
@@ -804,7 +813,7 @@ export function CheckinClient() {
                   enterKeyHint="next"
                   value={collegeEmail}
                   onChange={(e) => setCollegeEmail(e.target.value)}
-                  placeholder="student@college.edu"
+                  placeholder="student@veltech.edu.in"
                   className="mt-1 w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-base text-slate-900 focus:border-teal-700 focus:outline-none focus:ring-2 focus:ring-teal-700/20 sm:text-sm"
                 />
               </div>
