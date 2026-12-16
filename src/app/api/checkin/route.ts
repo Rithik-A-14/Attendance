@@ -14,6 +14,57 @@ const MAX_SELFIE_BYTES = 2 * 1024 * 1024;
 const SELFIE_STRICT_RE =
   /^data:image\/(jpeg|png|webp);base64,([A-Za-z0-9+/]+={0,2})$/;
 const DEVICE_COOKIE_MAX_AGE_SEC = 60 * 60 * 24 * 365;
+const IDEMPOTENCY_TTL_MS = 5 * 60 * 1000;
+const IDEMPOTENCY_MAX_ENTRIES = 500;
+
+interface CachedIdempotentResponse {
+  status: number;
+  body: unknown;
+  expiresAt: number;
+}
+
+const idempotencyCache = new Map<string, CachedIdempotentResponse>();
+
+function readIdempotencyKey(request: Request): string | null {
+  const raw = request.headers.get("idempotency-key")?.trim();
+  if (!raw || raw.length > 128) return null;
+  return raw;
+}
+
+function getCachedIdempotentResponse(cacheKey: string): NextResponse | null {
+  const entry = idempotencyCache.get(cacheKey);
+  if (!entry) return null;
+  if (Date.now() > entry.expiresAt) {
+    idempotencyCache.delete(cacheKey);
+    return null;
+  }
+  return NextResponse.json(entry.body, { status: entry.status });
+}
+
+function setCachedIdempotentResponse(
+  cacheKey: string,
+  status: number,
+  body: unknown
+): void {
+  const now = Date.now();
+  if (idempotencyCache.size >= IDEMPOTENCY_MAX_ENTRIES) {
+    for (const [key, value] of idempotencyCache.entries()) {
+      if (now > value.expiresAt) {
+        idempotencyCache.delete(key);
+      }
+    }
+    while (idempotencyCache.size >= IDEMPOTENCY_MAX_ENTRIES) {
+      const oldestKey = idempotencyCache.keys().next().value;
+      if (oldestKey === undefined) break;
+      idempotencyCache.delete(oldestKey);
+    }
+  }
+  idempotencyCache.set(cacheKey, {
+    status,
+    body,
+    expiresAt: now + IDEMPOTENCY_TTL_MS,
+  });
+}
 
 interface SessionCourseRecord {
   id: string;
@@ -190,6 +241,17 @@ export async function POST(request: Request) {
     );
   }
 
+  const idempotencyKey = readIdempotencyKey(request);
+  const idempotencyCacheKey = idempotencyKey
+    ? `checkin:${tokenResult.sessionId}:${roll_no.toLowerCase()}:${college_email.toLowerCase()}:${idempotencyKey}`
+    : null;
+  if (idempotencyCacheKey) {
+    const cached = getCachedIdempotentResponse(idempotencyCacheKey);
+    if (cached) {
+      return cached;
+    }
+  }
+
   const admin = createAdminClient();
   const { data: sessionData, error: sessionErr } = await admin
     .from("sessions")
@@ -336,25 +398,62 @@ export async function POST(request: Request) {
     );
   }
 
-  const response = NextResponse.json(
-    {
-      record: {
-        id: inserted?.id,
-        session_id: inserted?.session_id ?? session.id,
-        roll_no: inserted?.roll_no ?? roll_no,
-        college_email: inserted?.college_email ?? college_email,
-        status: inserted?.status ?? "present",
-        distance_m: inserted?.distance_m ?? geofence.distanceM,
-        checked_in_at: inserted?.checked_in_at ?? new Date().toISOString(),
-      },
-      course: {
-        id: course.id,
-        code: course.code,
-        name: course.name,
-      },
+  // Re-verify session is still active after insert to close the TOCTOU window
+  // if the professor ended the session while upload/insert was in flight.
+  const { data: latestSession, error: latestSessionErr } = await admin
+    .from("sessions")
+    .select("status")
+    .eq("id", session.id)
+    .maybeSingle();
+
+  if (
+    latestSessionErr ||
+    !latestSession ||
+    latestSession.status !== "active"
+  ) {
+    if (inserted?.id) {
+      await admin.from("attendance_records").delete().eq("id", inserted.id);
+    }
+    await cleanupOrphanSelfie(admin, selfiePath);
+
+    if (latestSessionErr) {
+      return NextResponse.json(
+        {
+          error:
+            latestSessionErr.message ?? "Failed to verify session status",
+        },
+        { status: 500 }
+      );
+    }
+
+    return NextResponse.json(
+      { error: "This attendance session has already ended." },
+      { status: 403 }
+    );
+  }
+
+  const responseBody = {
+    record: {
+      id: inserted?.id,
+      session_id: inserted?.session_id ?? session.id,
+      roll_no: inserted?.roll_no ?? roll_no,
+      college_email: inserted?.college_email ?? college_email,
+      status: inserted?.status ?? "present",
+      distance_m: inserted?.distance_m ?? geofence.distanceM,
+      checked_in_at: inserted?.checked_in_at ?? new Date().toISOString(),
     },
-    { status: 201 }
-  );
+    course: {
+      id: course.id,
+      code: course.code,
+      name: course.name,
+    },
+  };
+
+  if (idempotencyCacheKey) {
+    setCachedIdempotentResponse(idempotencyCacheKey, 201, responseBody);
+  }
+
+  const response = NextResponse.json(responseBody, { status: 201 });
 
   if (isNewDeviceCookie) {
     response.cookies.set(DEVICE_COOKIE_NAME, deviceId, {

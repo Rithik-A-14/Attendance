@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
@@ -65,6 +66,13 @@ function estimateBase64Bytes(dataUrl: string): number {
   return Math.floor((b64.length * 3) / 4) - padding;
 }
 
+function generateIdempotencyKey(): string {
+  if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
+    return crypto.randomUUID();
+  }
+  return `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+}
+
 function saveStudentProfile(profile: StudentProfile): void {
   try {
     window.localStorage.setItem(PROFILE_STORAGE_KEY, JSON.stringify(profile));
@@ -99,6 +107,7 @@ export function CheckinClient() {
   const streamRef = useRef<MediaStream | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const mountedRef = useRef(true);
+  const idempotencyKeyRef = useRef<string | null>(null);
 
   const stopCameraStream = useCallback(() => {
     if (streamRef.current) {
@@ -259,6 +268,13 @@ export function CheckinClient() {
     }
   }, [cameraMode]);
 
+  // Reset the idempotency key whenever the check-in payload inputs or QR token change.
+  const geoLat = geoState.status === "ready" ? geoState.lat : null;
+  const geoLng = geoState.status === "ready" ? geoState.lng : null;
+  useEffect(() => {
+    idempotencyKeyRef.current = null;
+  }, [token, rollNo, collegeEmail, phone, selfieDataUrl, geoLat, geoLng]);
+
   // Start GPS & front camera automatically when a valid ?t= token parameter is present.
   useEffect(() => {
     mountedRef.current = true;
@@ -385,6 +401,7 @@ export function CheckinClient() {
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
+    if (submitting) return;
     setSubmitError(null);
 
     if (!token) {
@@ -424,11 +441,19 @@ export function CheckinClient() {
       return;
     }
 
+    if (!idempotencyKeyRef.current) {
+      idempotencyKeyRef.current = generateIdempotencyKey();
+    }
+    const idempotencyKey = idempotencyKeyRef.current;
+
     setSubmitting(true);
     try {
       const response = await fetch("/api/checkin", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          "Idempotency-Key": idempotencyKey,
+        },
         body: JSON.stringify({
           token,
           roll_no: trimmedRoll,
@@ -462,6 +487,7 @@ export function CheckinClient() {
       }
 
       stopCameraStream();
+      idempotencyKeyRef.current = null;
       setSuccess({
         record: data.record,
         course: data.course,
@@ -478,7 +504,7 @@ export function CheckinClient() {
   }
 
   return (
-    <main className="min-h-dvh bg-slate-50 px-4 py-5 pb-10 text-slate-900">
+    <main className="min-h-dvh bg-slate-50 px-4 pb-[max(2.5rem,env(safe-area-inset-bottom))] pt-[max(1.25rem,env(safe-area-inset-top))] text-slate-900">
       <div className="mx-auto w-full max-w-md space-y-4">
         <header className="flex items-center justify-between rounded-2xl border border-slate-200 bg-white px-4 py-3 shadow-xs">
           <div className="flex items-center gap-2 font-semibold text-slate-900">
@@ -549,13 +575,13 @@ export function CheckinClient() {
               </div>
               <div className="flex items-center justify-between px-4 py-3">
                 <dt className="text-slate-500">Distance</dt>
-                <dd className="font-medium text-slate-900">
+                <dd className="font-medium tabular-nums text-slate-900">
                   {Math.round(success.record.distance_m)}m from room
                 </dd>
               </div>
               <div className="flex items-center justify-between px-4 py-3">
                 <dt className="text-slate-500">Checked In At</dt>
-                <dd className="font-medium text-slate-900">
+                <dd className="font-medium tabular-nums text-slate-900">
                   {new Date(success.record.checked_in_at).toLocaleString()}
                 </dd>
               </div>
@@ -563,6 +589,11 @@ export function CheckinClient() {
 
             <p className="mt-4 text-center text-xs text-slate-500">
               Your details remain saved on this device for your next class. You may close this tab.
+            </p>
+            <p className="mt-2 text-center text-xs text-slate-500">
+              <Link href="/privacy" className="font-medium text-teal-700 hover:underline">
+                Privacy Policy
+              </Link>
             </p>
           </section>
         ) : (
@@ -580,7 +611,7 @@ export function CheckinClient() {
                   type="button"
                   onClick={requestLocation}
                   disabled={geoState.status === "locating"}
-                  className="inline-flex min-h-[36px] touch-manipulation items-center gap-1.5 rounded-lg border border-slate-200 px-2.5 py-1 text-xs font-medium text-slate-700 transition hover:bg-slate-50 disabled:opacity-50"
+                  className="inline-flex min-h-[44px] touch-manipulation items-center gap-1.5 rounded-lg border border-slate-200 px-3 py-1 text-xs font-medium text-slate-700 transition hover:bg-slate-50 disabled:opacity-50"
                 >
                   <RefreshCw
                     className={`h-3.5 w-3.5 ${
@@ -600,11 +631,11 @@ export function CheckinClient() {
                   </p>
                 ) : geoState.status === "ready" ? (
                   <div className="space-y-1">
-                    <p className="flex items-center gap-1.5 font-medium text-emerald-700">
+                    <p className="flex items-center gap-1.5 font-medium tabular-nums text-emerald-700">
                       <CheckCircle2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                       Location locked (±{Math.round(geoState.accuracy)}m accuracy)
                     </p>
-                    <p className="text-slate-500">
+                    <p className="tabular-nums text-slate-500">
                       {geoState.lat.toFixed(5)}, {geoState.lng.toFixed(5)}
                     </p>
                     {geoState.accuracy > 100 && (
@@ -632,7 +663,7 @@ export function CheckinClient() {
                   <button
                     type="button"
                     onClick={handleRetakeSelfie}
-                    className="inline-flex min-h-[36px] touch-manipulation items-center gap-1.5 rounded-lg border border-slate-200 px-2.5 py-1 text-xs font-medium text-slate-700 transition hover:bg-slate-50"
+                    className="inline-flex min-h-[44px] touch-manipulation items-center gap-1.5 rounded-lg border border-slate-200 px-3 py-1 text-xs font-medium text-slate-700 transition hover:bg-slate-50"
                   >
                     <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
                     Retake
@@ -681,7 +712,7 @@ export function CheckinClient() {
                       <button
                         type="button"
                         onClick={() => void startCamera()}
-                        className="text-xs font-medium text-teal-700 hover:underline"
+                        className="inline-flex min-h-[44px] touch-manipulation items-center justify-center px-2 text-xs font-medium text-teal-700 hover:underline"
                       >
                         Retry live camera stream
                       </button>
@@ -830,7 +861,7 @@ export function CheckinClient() {
                       <button
                         type="button"
                         onClick={requestLocation}
-                        className="mt-1 inline-flex items-center gap-1 rounded-lg border border-red-300 bg-white px-2.5 py-1 text-xs font-medium text-red-800 hover:bg-red-50"
+                        className="mt-1 inline-flex min-h-[44px] touch-manipulation items-center gap-1 rounded-lg border border-red-300 bg-white px-3 py-1 text-xs font-medium text-red-800 hover:bg-red-50"
                       >
                         <RefreshCw className="h-3 w-3" aria-hidden="true" />
                         Refresh GPS
@@ -855,6 +886,12 @@ export function CheckinClient() {
                 "Mark Attendance Present"
               )}
             </button>
+
+            <p className="text-center text-xs text-slate-500">
+              <Link href="/privacy" className="font-medium text-teal-700 hover:underline">
+                Privacy Policy
+              </Link>
+            </p>
           </form>
         )}
       </div>

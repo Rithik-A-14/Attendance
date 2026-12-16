@@ -2,6 +2,58 @@ import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { createCourseSchema } from "@/lib/validation/course";
 
+const IDEMPOTENCY_TTL_MS = 5 * 60 * 1000;
+const IDEMPOTENCY_MAX_ENTRIES = 500;
+
+interface CachedIdempotentResponse {
+  status: number;
+  body: unknown;
+  expiresAt: number;
+}
+
+const idempotencyCache = new Map<string, CachedIdempotentResponse>();
+
+function readIdempotencyKey(request: Request): string | null {
+  const raw = request.headers.get("idempotency-key")?.trim();
+  if (!raw || raw.length > 128) return null;
+  return raw;
+}
+
+function getCachedIdempotentResponse(cacheKey: string): NextResponse | null {
+  const entry = idempotencyCache.get(cacheKey);
+  if (!entry) return null;
+  if (Date.now() > entry.expiresAt) {
+    idempotencyCache.delete(cacheKey);
+    return null;
+  }
+  return NextResponse.json(entry.body, { status: entry.status });
+}
+
+function setCachedIdempotentResponse(
+  cacheKey: string,
+  status: number,
+  body: unknown
+): void {
+  const now = Date.now();
+  if (idempotencyCache.size >= IDEMPOTENCY_MAX_ENTRIES) {
+    for (const [key, value] of idempotencyCache.entries()) {
+      if (now > value.expiresAt) {
+        idempotencyCache.delete(key);
+      }
+    }
+    while (idempotencyCache.size >= IDEMPOTENCY_MAX_ENTRIES) {
+      const oldestKey = idempotencyCache.keys().next().value;
+      if (oldestKey === undefined) break;
+      idempotencyCache.delete(oldestKey);
+    }
+  }
+  idempotencyCache.set(cacheKey, {
+    status,
+    body,
+    expiresAt: now + IDEMPOTENCY_TTL_MS,
+  });
+}
+
 export async function GET() {
   try {
     const supabase = await createClient();
@@ -40,6 +92,17 @@ export async function POST(request: Request) {
 
     if (!user) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+
+    const idempotencyKey = readIdempotencyKey(request);
+    const idempotencyCacheKey = idempotencyKey
+      ? `courses:${user.id}:${idempotencyKey}`
+      : null;
+    if (idempotencyCacheKey) {
+      const cached = getCachedIdempotentResponse(idempotencyCacheKey);
+      if (cached) {
+        return cached;
+      }
     }
 
     const body = await request.json();
@@ -91,7 +154,12 @@ export async function POST(request: Request) {
       }
     }
 
-    return NextResponse.json({ course, studentCount: students.length }, { status: 201 });
+    const responseBody = { course, studentCount: students.length };
+    if (idempotencyCacheKey) {
+      setCachedIdempotentResponse(idempotencyCacheKey, 201, responseBody);
+    }
+
+    return NextResponse.json(responseBody, { status: 201 });
   } catch (err) {
     return NextResponse.json(
       { error: err instanceof Error ? err.message : "Failed to create classroom" },
