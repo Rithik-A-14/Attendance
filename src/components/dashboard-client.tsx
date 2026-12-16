@@ -57,6 +57,12 @@ export function DashboardClient({ userEmail, initialCourses }: DashboardClientPr
     courseId: string;
     message: string;
   } | null>(null);
+  const [editingCourseId, setEditingCourseId] = useState<string | null>(null);
+  const [editLat, setEditLat] = useState("");
+  const [editLng, setEditLng] = useState("");
+  const [editRadius, setEditRadius] = useState("");
+  const [savingGeofence, setSavingGeofence] = useState(false);
+  const [editGeofenceError, setEditGeofenceError] = useState<string | null>(null);
 
   const createCourseKeyRef = useRef<string | null>(null);
   const startSessionKeysRef = useRef<Record<string, string>>({});
@@ -173,6 +179,63 @@ export function DashboardClient({ userEmail, initialCourses }: DashboardClientPr
         message: err instanceof Error ? err.message : "Failed to start live session",
       });
       setStartingCourseId(null);
+    }
+  }
+
+  function startEditingGeofence(c: CourseSummary) {
+    setEditingCourseId(c.id);
+    setEditLat(String(c.default_lat));
+    setEditLng(String(c.default_lng));
+    setEditRadius(String(c.default_radius_m));
+    setEditGeofenceError(null);
+  }
+
+  function useCurrentLocationForEdit() {
+    if (!navigator.geolocation) {
+      setEditGeofenceError("Geolocation is not supported by your browser.");
+      return;
+    }
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        setEditLat(pos.coords.latitude.toFixed(6));
+        setEditLng(pos.coords.longitude.toFixed(6));
+        setEditGeofenceError(null);
+      },
+      (err) => setEditGeofenceError(`Location error: ${err.message}`),
+      { enableHighAccuracy: true, timeout: 10000 }
+    );
+  }
+
+  async function handleSaveGeofence(e: React.FormEvent, courseId: string) {
+    e.preventDefault();
+    if (savingGeofence) return;
+    setEditGeofenceError(null);
+    setSavingGeofence(true);
+    try {
+      const res = await fetch(`/api/courses/${courseId}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          default_lat: Number(editLat),
+          default_lng: Number(editLng),
+          default_radius_m: Number(editRadius),
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data.course) {
+        throw new Error(data.error ?? "Failed to update geofence");
+      }
+      setCourses((prev) =>
+        prev.map((item) =>
+          item.id === courseId ? { ...item, ...data.course } : item
+        )
+      );
+      setEditingCourseId(null);
+      router.refresh();
+    } catch (err) {
+      setEditGeofenceError(err instanceof Error ? err.message : "Failed to update geofence");
+    } finally {
+      setSavingGeofence(false);
     }
   }
 
@@ -438,9 +501,87 @@ export function DashboardClient({ userEmail, initialCourses }: DashboardClientPr
                       </span>
                     </div>
                     <h3 className="mt-2.5 text-base font-semibold text-slate-900">{c.name}</h3>
-                    <p className="mt-1 text-xs text-slate-500">
-                      Geofence: {c.default_lat.toFixed(4)}, {c.default_lng.toFixed(4)} · {c.default_radius_m}m
-                    </p>
+                    <div className="mt-1 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
+                      <span>
+                        Geofence: {c.default_lat.toFixed(4)}, {c.default_lng.toFixed(4)} · {c.default_radius_m}m
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          editingCourseId === c.id
+                            ? setEditingCourseId(null)
+                            : startEditingGeofence(c)
+                        }
+                        className="font-medium text-teal-700 hover:underline"
+                      >
+                        {editingCourseId === c.id ? "Close" : "Edit Geofence"}
+                      </button>
+                    </div>
+                    {editingCourseId === c.id && (
+                      <form
+                        onSubmit={(e) => void handleSaveGeofence(e, c.id)}
+                        className="mt-3 space-y-2.5 rounded-xl border border-slate-200 bg-slate-50 p-3"
+                      >
+                        {editGeofenceError && (
+                          <p role="alert" className="text-xs text-red-600">
+                            {editGeofenceError}
+                          </p>
+                        )}
+                        <div className="grid grid-cols-3 gap-2">
+                          <label className="block text-[11px] font-medium text-slate-600">
+                            Lat
+                            <input
+                              type="number"
+                              step="any"
+                              required
+                              value={editLat}
+                              onChange={(e) => setEditLat(e.target.value)}
+                              className="mt-0.5 w-full rounded-md border border-slate-300 bg-white px-2 py-1 text-xs text-slate-900"
+                            />
+                          </label>
+                          <label className="block text-[11px] font-medium text-slate-600">
+                            Lng
+                            <input
+                              type="number"
+                              step="any"
+                              required
+                              value={editLng}
+                              onChange={(e) => setEditLng(e.target.value)}
+                              className="mt-0.5 w-full rounded-md border border-slate-300 bg-white px-2 py-1 text-xs text-slate-900"
+                            />
+                          </label>
+                          <label className="block text-[11px] font-medium text-slate-600">
+                            Radius (m)
+                            <input
+                              type="number"
+                              min={10}
+                              max={5000}
+                              required
+                              value={editRadius}
+                              onChange={(e) => setEditRadius(e.target.value)}
+                              className="mt-0.5 w-full rounded-md border border-slate-300 bg-white px-2 py-1 text-xs text-slate-900"
+                            />
+                          </label>
+                        </div>
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <button
+                            type="button"
+                            onClick={useCurrentLocationForEdit}
+                            className="inline-flex items-center gap-1 rounded-md border border-slate-300 bg-white px-2.5 py-1 text-[11px] font-medium text-slate-700 hover:bg-slate-100"
+                          >
+                            <MapPin className="h-3 w-3 text-teal-700" aria-hidden="true" />
+                            Use GPS
+                          </button>
+                          <button
+                            type="submit"
+                            disabled={savingGeofence}
+                            className="inline-flex items-center gap-1 rounded-md bg-teal-700 px-3 py-1 text-[11px] font-semibold text-white hover:bg-teal-800 disabled:opacity-50"
+                          >
+                            {savingGeofence ? "Saving..." : "Save"}
+                          </button>
+                        </div>
+                      </form>
+                    )}
                   </div>
                   <div className="mt-4 border-t border-slate-100 pt-3">
                     {sessionError?.courseId === c.id && (

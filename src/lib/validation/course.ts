@@ -19,11 +19,18 @@ export const studentRowSchema = z.object({
 export const createCourseSchema = z.object({
   code: z.string().trim().min(2, "Course code is required").max(32),
   name: z.string().trim().min(2, "Course name is required").max(120),
-  default_lat: z.coerce.number().min(-90).max(90),
-  default_lng: z.coerce.number().min(-180).max(180),
-  default_radius_m: z.coerce.number().int().min(10).max(5000).default(100),
+  default_lat: z.coerce.number().finite().min(-90).max(90),
+  default_lng: z.coerce.number().finite().min(-180).max(180),
+  default_radius_m: z.coerce.number().finite().int().min(10).max(5000).default(300),
   strict_roster: z.boolean().default(false),
   students: z.array(studentRowSchema).default([]),
 });
 
+export const updateCourseGeofenceSchema = z.object({
+  default_lat: z.coerce.number().finite().min(-90).max(90),
+  default_lng: z.coerce.number().finite().min(-180).max(180),
+  default_radius_m: z.coerce.number().finite().int().min(10).max(5000),
+});
+
 export type CreateCourseInput = z.infer<typeof createCourseSchema>;
+export type UpdateCourseGeofenceInput = z.infer<typeof updateCourseGeofenceSchema>;
