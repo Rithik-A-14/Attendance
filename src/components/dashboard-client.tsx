@@ -45,7 +45,8 @@ export function DashboardClient({ userEmail, initialCourses }: DashboardClientPr
   const [name, setName] = useState("");
   const [lat, setLat] = useState("");
   const [lng, setLng] = useState("");
-  const [radius, setRadius] = useState("100");
+  const [radius, setRadius] = useState("300");
+  const [locationNote, setLocationNote] = useState<string | null>(null);
   const [strictRoster, setStrictRoster] = useState(false);
   const [students, setStudents] = useState<NormalizedStudentRow[]>([]);
 
@@ -77,8 +78,14 @@ export function DashboardClient({ userEmail, initialCourses }: DashboardClientPr
     navigator.geolocation.getCurrentPosition(
       (pos) => {
         resetCreateCourseKey();
+        const accuracyM = Math.round(pos.coords.accuracy);
         setLat(pos.coords.latitude.toFixed(6));
         setLng(pos.coords.longitude.toFixed(6));
+        setLocationNote(
+          accuracyM > 100
+            ? `Captured (±${accuracyM}m accuracy — laptop/Wi-Fi location can be 200–500m off; consider increasing radius or pasting exact coordinates from Google Maps).`
+            : `Captured (±${accuracyM}m accuracy).`
+        );
         setError(null);
       },
       (err) => setError(`Location error: ${err.message}`),
@@ -381,6 +388,12 @@ export function DashboardClient({ userEmail, initialCourses }: DashboardClientPr
                 Strict roster mode (only enrolled students can check in)
               </label>
             </div>
+
+            {locationNote && (
+              <p className="text-xs text-amber-700" role="status">
+                {locationNote}
+              </p>
+            )}
 
             <RosterUpload onStudentsReady={handleStudentsReady} />
 
