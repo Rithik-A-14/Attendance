@@ -14,8 +14,10 @@ export function generateDeviceId(): string {
  */
 export function hashDeviceId(rawId: string): string {
   const secret = process.env.QR_SIGNING_SECRET;
-  if (!secret || secret.trim().length === 0) {
-    throw new Error("Missing QR_SIGNING_SECRET environment variable");
+  if (!secret || secret.trim().length < 32) {
+    throw new Error(
+      "QR_SIGNING_SECRET environment variable must be set and at least 32 characters"
+    );
   }
 
   if (typeof rawId !== "string" || rawId.trim().length === 0) {

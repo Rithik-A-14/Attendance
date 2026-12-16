@@ -33,7 +33,7 @@ interface QrTokenPayload {
 
 function readSigningSecret(): string | null {
   const secret = process.env.QR_SIGNING_SECRET;
-  if (!secret || secret.trim().length === 0) {
+  if (!secret || secret.trim().length < 32) {
     return null;
   }
   return secret;
@@ -45,7 +45,9 @@ function readSigningSecret(): string | null {
 export function signQrToken({ sessionId, ttlSec = 15 }: SignQrTokenInput): SignedQrToken {
   const secret = readSigningSecret();
   if (!secret) {
-    throw new Error("Missing QR_SIGNING_SECRET environment variable");
+    throw new Error(
+      "QR_SIGNING_SECRET environment variable must be set and at least 32 characters"
+    );
   }
 
   if (typeof sessionId !== "string" || sessionId.trim().length === 0) {
@@ -84,7 +86,10 @@ export function signQrToken({ sessionId, ttlSec = 15 }: SignQrTokenInput): Signe
 export function verifyQrToken(token: string): VerifyQrTokenResult {
   const secret = readSigningSecret();
   if (!secret) {
-    return { valid: false, reason: "Missing QR signing secret" };
+    return {
+      valid: false,
+      reason: "Missing or invalid QR signing secret (minimum 32 characters)",
+    };
   }
 
   if (typeof token !== "string") {

@@ -69,7 +69,13 @@ export default function HomePage() {
       </section>
 
       <footer className="border-t border-slate-200 bg-white py-5 text-center text-xs text-slate-500">
-        Attendance — Single-Institution Web Platform
+        <span>Attendance — Single-Institution Web Platform</span>
+        <span className="mx-2" aria-hidden="true">
+          ·
+        </span>
+        <Link href="/privacy" className="font-medium text-teal-700 hover:underline">
+          Privacy Policy
+        </Link>
       </footer>
     </main>
   );

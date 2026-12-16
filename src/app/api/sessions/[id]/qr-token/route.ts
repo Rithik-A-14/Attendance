@@ -5,7 +5,6 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { signQrToken } from "@/lib/security/qr-token";
 
 const uuidSchema = z.string().uuid();
-const HOST_HEADER_RE = /^[a-zA-Z0-9.-]+(:\d+)?$/;
 
 function hasUsableServiceRoleKey(): boolean {
   const key = process.env.SUPABASE_SERVICE_ROLE_KEY?.trim();
@@ -28,12 +27,17 @@ function hasUsableServiceRoleKey(): boolean {
 }
 
 function resolveRequestOrigin(request: Request): string {
-  const forwardedHost = request.headers.get("x-forwarded-host")?.split(",")[0]?.trim();
-  const forwardedProto = request.headers.get("x-forwarded-proto")?.split(",")[0]?.trim();
-
-  if (forwardedHost && HOST_HEADER_RE.test(forwardedHost)) {
-    const proto = forwardedProto === "http" || forwardedProto === "https" ? forwardedProto : "https";
-    return `${proto}://${forwardedHost}`;
+  const configured =
+    process.env.APP_URL?.trim() || process.env.NEXT_PUBLIC_APP_URL?.trim();
+  if (configured) {
+    try {
+      const parsed = new URL(configured);
+      if (parsed.protocol === "http:" || parsed.protocol === "https:") {
+        return parsed.origin;
+      }
+    } catch {
+      // Fall back to request URL origin when configured URL is invalid.
+    }
   }
 
   return new URL(request.url).origin;
