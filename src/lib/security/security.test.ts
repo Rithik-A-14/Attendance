@@ -253,7 +253,7 @@ describe("validation/session", () => {
       });
       expect(res.success).toBe(true);
       if (res.success) {
-        expect(res.data.qr_interval_sec).toBe(8);
+        expect(res.data.qr_interval_sec).toBe(120);
         expect(res.data.radius_m).toBe(150);
       }
     });
@@ -262,7 +262,7 @@ describe("validation/session", () => {
       const res = createSessionSchema.safeParse({ course_id: validUuid });
       expect(res.success).toBe(true);
       if (res.success) {
-        expect(res.data.qr_interval_sec).toBe(8);
+        expect(res.data.qr_interval_sec).toBe(120);
         expect(res.data.lat).toBeUndefined();
         expect(res.data.lng).toBeUndefined();
       }
@@ -276,7 +276,7 @@ describe("validation/session", () => {
       expect(createSessionSchema.safeParse({ course_id: validUuid, radius_m: 5 }).success).toBe(false);
       expect(createSessionSchema.safeParse({ course_id: validUuid, radius_m: 6000 }).success).toBe(false);
       expect(createSessionSchema.safeParse({ course_id: validUuid, qr_interval_sec: 2 }).success).toBe(false);
-      expect(createSessionSchema.safeParse({ course_id: validUuid, qr_interval_sec: 61 }).success).toBe(false);
+      expect(createSessionSchema.safeParse({ course_id: validUuid, qr_interval_sec: 601 }).success).toBe(false);
     });
   });
 

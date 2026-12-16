@@ -29,7 +29,7 @@ export const createSessionSchema = z
     lat: latitudeSchema.optional(),
     lng: longitudeSchema.optional(),
     radius_m: finiteNumber(z.coerce.number().finite().int().min(10).max(5000)).optional(),
-    qr_interval_sec: finiteNumber(z.coerce.number().finite().int().min(3).max(60)).default(8),
+    qr_interval_sec: finiteNumber(z.coerce.number().finite().int().min(3).max(600)).default(120),
   })
   .refine((data) => (data.lat === undefined) === (data.lng === undefined), {
     message: "Both lat and lng must be provided together",
