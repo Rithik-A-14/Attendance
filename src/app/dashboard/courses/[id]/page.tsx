@@ -300,7 +300,7 @@ export default async function CourseDetailPage({
                         </span>
                       </div>
                       <p className="mt-1 text-xs tabular-nums text-slate-500">
-                        Radius: {session.radius_m}m · QR: {session.qr_interval_sec}s ·{" "}
+                        Radius: {session.radius_m}m · Static QR ·{" "}
                         <span className="font-medium text-emerald-700">{presentCount} present</span>
                         {excusedCount > 0 ? ` · ${excusedCount} excused` : ""}
                         {rejectedCount > 0 ? ` · ${rejectedCount} rejected` : ""}

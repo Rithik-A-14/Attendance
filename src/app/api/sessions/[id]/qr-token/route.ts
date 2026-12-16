@@ -120,7 +120,8 @@ export async function GET(
       );
     }
 
-    const ttlSec = Math.max(15, session.qr_interval_sec + 7);
+    // Static QR for the active session (valid up to 24h; invalidated immediately when session closes).
+    const ttlSec = 60 * 60 * 24;
     const { token, expiresAt } = signQrToken({ sessionId: id, ttlSec });
     const origin = resolveRequestOrigin(request);
     const checkInUrl = `${origin}/checkin?t=${encodeURIComponent(token)}`;
@@ -130,7 +131,7 @@ export async function GET(
         token,
         expiresAt,
         checkInUrl,
-        qrIntervalSec: session.qr_interval_sec,
+        static: true,
       },
       { headers: { "Cache-Control": "no-store" } }
     );

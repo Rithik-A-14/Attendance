@@ -663,7 +663,7 @@ export function SessionDetailClient({
                 <MapPin className="h-3.5 w-3.5" aria-hidden="true" />
                 {session.lat.toFixed(4)}, {session.lng.toFixed(4)} · {session.radius_m}m radius
               </span>
-              <span>QR rotation: {session.qr_interval_sec}s</span>
+              <span>Static session QR</span>
             </p>
           </div>
 

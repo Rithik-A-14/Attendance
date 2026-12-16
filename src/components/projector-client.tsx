@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import QRCode from "qrcode";
@@ -62,8 +62,6 @@ export function ProjectorClient({
   const [session, setSession] = useState<ProjectorSession>(initialSession);
   const [checkInCount, setCheckInCount] = useState<number>(initialCheckInCount);
   const [qrDataUrl, setQrDataUrl] = useState<string | null>(null);
-  const [qrIntervalSec, setQrIntervalSec] = useState<number>(initialSession.qr_interval_sec);
-  const [countdownMs, setCountdownMs] = useState<number>(initialSession.qr_interval_sec * 1000);
   const [elapsedSec, setElapsedSec] = useState<number>(() => {
     if (initialSession.status === "closed" && initialSession.ended_at) {
       return Math.max(
@@ -83,8 +81,6 @@ export function ProjectorClient({
   const [realtimeLive, setRealtimeLive] = useState<boolean>(false);
   const [isFullscreen, setIsFullscreen] = useState<boolean>(false);
   const [lastCheckInRoll, setLastCheckInRoll] = useState<string | null>(null);
-
-  const cycleStartedAtRef = useRef<number>(0);
 
   const refreshSessionSummary = useCallback(async () => {
     try {
@@ -128,7 +124,7 @@ export function ProjectorClient({
         }
 
         if (!res.ok) {
-          throw new Error(data.error ?? "Unable to generate rotating QR token");
+          throw new Error(data.error ?? "Unable to generate QR code");
         }
 
         const nextQrUrl = await QRCode.toDataURL(data.checkInUrl, {
@@ -143,15 +139,7 @@ export function ProjectorClient({
 
         if (signal?.aborted) return;
 
-        const nextInterval =
-          typeof data.qrIntervalSec === "number" && data.qrIntervalSec >= 3
-            ? data.qrIntervalSec
-            : session.qr_interval_sec;
-
         setQrDataUrl(nextQrUrl);
-        setQrIntervalSec(nextInterval);
-        cycleStartedAtRef.current = Date.now();
-        setCountdownMs(nextInterval * 1000);
         setLoadingQr(false);
         setError(null);
       } catch (err) {
@@ -160,35 +148,22 @@ export function ProjectorClient({
         setError(err instanceof Error ? err.message : "Failed to load QR code");
       }
     },
-    [session.id, session.qr_interval_sec]
+    [session.id]
   );
 
-  // Rotating QR fetch + smooth countdown bar
+  // Fetch static QR once while session is active
   useEffect(() => {
     if (session.status !== "active") {
       return;
     }
 
     const controller = new AbortController();
-    cycleStartedAtRef.current = Date.now();
     void fetchQrToken(controller.signal);
-
-    const rotateIntervalId = window.setInterval(() => {
-      void fetchQrToken(controller.signal);
-    }, qrIntervalSec * 1000);
-
-    const countdownTickId = window.setInterval(() => {
-      const elapsed = Date.now() - cycleStartedAtRef.current;
-      const remaining = Math.max(0, qrIntervalSec * 1000 - elapsed);
-      setCountdownMs(remaining);
-    }, 100);
 
     return () => {
       controller.abort();
-      window.clearInterval(rotateIntervalId);
-      window.clearInterval(countdownTickId);
     };
-  }, [session.status, qrIntervalSec, fetchQrToken]);
+  }, [session.status, fetchQrToken]);
 
   // Session elapsed timer
   useEffect(() => {
@@ -301,9 +276,6 @@ export function ProjectorClient({
       setEnding(false);
     }
   }
-
-  const remainingSec = Math.ceil(countdownMs / 1000);
-  const progressPct = Math.max(0, Math.min(100, (countdownMs / (qrIntervalSec * 1000)) * 100));
 
   return (
     <div className="min-h-screen flex flex-col bg-slate-950 text-slate-50">
@@ -482,28 +454,9 @@ export function ProjectorClient({
                   )}
                 </div>
 
-                {/* Countdown Progress Bar */}
-                <div className="mt-5">
-                  <div className="flex items-center justify-between text-xs font-semibold text-slate-700">
-                    <span>Rotating QR Security</span>
-                    <span className="tabular-nums">
-                      Refreshes in {remainingSec}s
-                    </span>
-                  </div>
-                  <div
-                    role="progressbar"
-                    aria-label="Time until next QR code rotation"
-                    aria-valuemin={0}
-                    aria-valuemax={qrIntervalSec}
-                    aria-valuenow={remainingSec}
-                    className="mt-2 h-2.5 w-full overflow-hidden rounded-full bg-slate-200"
-                  >
-                    <div
-                      className="h-full rounded-full bg-teal-700 transition-[width] duration-100 ease-linear"
-                      style={{ width: `${progressPct}%` }}
-                    />
-                  </div>
-                </div>
+                <p className="mt-4 text-center text-xs font-medium text-slate-600">
+                  Static session QR · Active until teacher ends session
+                </p>
               </div>
             </section>
 
@@ -560,7 +513,7 @@ export function ProjectorClient({
                     {formatDuration(elapsedSec)}
                   </p>
                   <p className="mt-2 text-xs text-slate-400">
-                    QR rotates every {qrIntervalSec}s
+                    Static QR · Active until ended
                   </p>
                 </div>
               </div>
