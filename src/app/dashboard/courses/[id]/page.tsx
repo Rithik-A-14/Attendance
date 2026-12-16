@@ -236,16 +236,16 @@ export default async function CourseDetailPage({
                 {course.name}
               </h1>
               <div className="mt-2 flex flex-wrap items-center gap-x-5 gap-y-1 text-xs text-slate-500">
-                <span className="inline-flex items-center gap-1">
+                <span className="inline-flex items-center gap-1 tabular-nums">
                   <MapPin className="h-3.5 w-3.5" aria-hidden="true" />
                   Default Geofence: {course.default_lat.toFixed(4)},{" "}
                   {course.default_lng.toFixed(4)} ({course.default_radius_m}m)
                 </span>
-                <span className="inline-flex items-center gap-1">
+                <span className="inline-flex items-center gap-1 tabular-nums">
                   <Users className="h-3.5 w-3.5" aria-hidden="true" />
                   {students.length} enrolled
                 </span>
-                <span className="inline-flex items-center gap-1">
+                <span className="inline-flex items-center gap-1 tabular-nums">
                   <Calendar className="h-3.5 w-3.5" aria-hidden="true" />
                   {sessions.length} session{sessions.length === 1 ? "" : "s"}
                 </span>
@@ -295,11 +295,11 @@ export default async function CourseDetailPage({
                         >
                           {session.status === "active" ? "Active" : "Closed"}
                         </span>
-                        <span className="text-sm font-medium text-slate-900">
+                        <span className="text-sm font-medium tabular-nums text-slate-900">
                           {formatDateTime(session.started_at)}
                         </span>
                       </div>
-                      <p className="mt-1 text-xs text-slate-500">
+                      <p className="mt-1 text-xs tabular-nums text-slate-500">
                         Radius: {session.radius_m}m · QR: {session.qr_interval_sec}s ·{" "}
                         <span className="font-medium text-emerald-700">{presentCount} present</span>
                         {excusedCount > 0 ? ` · ${excusedCount} excused` : ""}
@@ -341,7 +341,7 @@ export default async function CourseDetailPage({
         {/* Enrolled Students Table */}
         <section className="rounded-2xl border border-slate-200 bg-white shadow-sm">
           <div className="border-b border-slate-200 px-6 py-4">
-            <h2 className="text-base font-semibold text-slate-900">
+            <h2 className="text-base font-semibold tabular-nums text-slate-900">
               Enrolled Students ({students.length})
             </h2>
             <p className="mt-0.5 text-xs text-slate-500">
@@ -380,7 +380,7 @@ export default async function CourseDetailPage({
                     const extraEntries = Object.entries(student.extra ?? {});
                     return (
                       <tr key={student.id} className="hover:bg-slate-50/70">
-                        <td className="px-6 py-3 font-mono text-xs font-semibold text-slate-900">
+                        <td className="px-6 py-3 font-mono text-xs font-semibold tabular-nums text-slate-900">
                           {student.roll_no}
                         </td>
                         <td className="px-6 py-3 text-xs text-slate-700">
@@ -389,7 +389,7 @@ export default async function CourseDetailPage({
                         <td className="px-6 py-3 text-xs text-slate-600">
                           {student.college_email ?? "--"}
                         </td>
-                        <td className="px-6 py-3 text-xs text-slate-600">
+                        <td className="px-6 py-3 text-xs tabular-nums text-slate-600">
                           {student.phone ?? "--"}
                         </td>
                         <td className="px-6 py-3 text-xs text-slate-500">
