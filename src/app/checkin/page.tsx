@@ -10,7 +10,7 @@ export const metadata: Metadata = {
 
 function CheckinLoadingFallback() {
   return (
-    <main className="min-h-dvh bg-slate-50 px-4 py-5 text-slate-900">
+    <main className="skeleton-delayed min-h-dvh bg-slate-50 px-4 py-5 text-slate-900">
       <div className="mx-auto w-full max-w-md space-y-4">
         <div className="flex items-center justify-between rounded-2xl border border-slate-200 bg-white px-4 py-3 shadow-xs">
           <div className="flex items-center gap-2 font-semibold text-slate-900">

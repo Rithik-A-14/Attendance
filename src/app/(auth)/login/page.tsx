@@ -6,6 +6,9 @@ import Link from "next/link";
 import { QrCode, Loader2 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 
+const SIGNUP_NEUTRAL_NOTICE =
+  "If this email is eligible, check your inbox for a confirmation link before signing in.";
+
 export default function LoginPage() {
   const router = useRouter();
   const [mode, setMode] = useState<"signin" | "signup">("signin");
@@ -26,7 +29,10 @@ export default function LoginPage() {
       const supabase = createClient();
       if (mode === "signin") {
         const { error: err } = await supabase.auth.signInWithPassword({ email, password });
-        if (err) throw err;
+        if (err) {
+          setError("Invalid email or password.");
+          return;
+        }
         router.push("/dashboard");
         router.refresh();
       } else {
@@ -38,11 +44,21 @@ export default function LoginPage() {
             emailRedirectTo: `${window.location.origin}/auth/callback`,
           },
         });
-        if (err) throw err;
-        setNotice("Account created. Check your email if confirmation is enabled, or sign in.");
+        if (err) {
+          if (/already\s+(registered|exists)/i.test(err.message)) {
+            setNotice(SIGNUP_NEUTRAL_NOTICE);
+            return;
+          }
+          throw err;
+        }
+        setNotice(SIGNUP_NEUTRAL_NOTICE);
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Authentication failed");
+      if (mode === "signin") {
+        setError("Invalid email or password.");
+      } else {
+        setError(err instanceof Error ? err.message : "Authentication failed");
+      }
     } finally {
       setLoading(false);
     }
@@ -132,12 +148,16 @@ export default function LoginPage() {
               id="password"
               type="password"
               required
-              minLength={6}
+              minLength={10}
+              aria-describedby="password-hint"
               autoComplete={mode === "signin" ? "current-password" : "new-password"}
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-teal-700 focus:outline-none focus:ring-2 focus:ring-teal-700/20"
             />
+            <p id="password-hint" className="mt-1 text-xs text-slate-500">
+              Use at least 10 characters.
+            </p>
           </div>
 
           <button
@@ -178,6 +198,12 @@ export default function LoginPage() {
           >
             {mode === "signin" ? "Create an account" : "Sign in"}
           </button>
+        </p>
+
+        <p className="mt-4 text-center text-xs text-slate-500">
+          <Link href="/privacy" className="font-medium text-teal-700 hover:underline">
+            Privacy Policy
+          </Link>
         </p>
       </div>
     </main>
