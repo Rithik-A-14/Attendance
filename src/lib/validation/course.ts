@@ -1,8 +1,16 @@
 import { z } from "zod";
+import { isAllowedVeltechEmail } from "./email";
 
 export const studentRowSchema = z.object({
   roll_no: z.string().trim().min(1, "Roll number is required").max(64),
-  college_email: z.string().trim().email("Invalid email").nullable().optional(),
+  college_email: z
+    .string()
+    .trim()
+    .toLowerCase()
+    .email("Invalid email")
+    .refine(isAllowedVeltechEmail, "Only @veltech.edu.in email addresses are allowed")
+    .nullable()
+    .optional(),
   full_name: z.string().trim().max(120).nullable().optional(),
   phone: z.string().trim().max(32).nullable().optional(),
   extra: z.record(z.string()).default({}),

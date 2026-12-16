@@ -1,13 +1,15 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { QrCode, Loader2 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
+import { isAllowedVeltechEmail } from "@/lib/validation/email";
 
-const SIGNUP_NEUTRAL_NOTICE =
-  "If this email is eligible, check your inbox for a confirmation link before signing in.";
+const VELTECH_ONLY_ERROR = "Only @veltech.edu.in email addresses are allowed.";
+const SIGNUP_PENDING_NOTICE =
+  "Account created. Disable 'Confirm email' in Supabase Auth to sign in immediately, or check your inbox.";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -19,16 +21,36 @@ export default function LoginPage() {
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const errParam = params.get("error");
+    if (errParam === "veltech_email_required") {
+      setError(VELTECH_ONLY_ERROR);
+    } else if (errParam === "auth_callback_failed") {
+      setError("Authentication failed. Please sign in with your @veltech.edu.in email.");
+    }
+  }, []);
+
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
     setNotice(null);
+
+    const normalizedEmail = email.trim().toLowerCase();
+    if (!isAllowedVeltechEmail(normalizedEmail)) {
+      setError(VELTECH_ONLY_ERROR);
+      return;
+    }
+
     setLoading(true);
 
     try {
       const supabase = createClient();
       if (mode === "signin") {
-        const { error: err } = await supabase.auth.signInWithPassword({ email, password });
+        const { error: err } = await supabase.auth.signInWithPassword({
+          email: normalizedEmail,
+          password,
+        });
         if (err) {
           setError("Invalid email or password.");
           return;
@@ -36,22 +58,30 @@ export default function LoginPage() {
         router.push("/dashboard");
         router.refresh();
       } else {
-        const { error: err } = await supabase.auth.signUp({
-          email,
+        const { data, error: err } = await supabase.auth.signUp({
+          email: normalizedEmail,
           password,
           options: {
             data: { full_name: fullName },
-            emailRedirectTo: `${window.location.origin}/auth/callback`,
           },
         });
         if (err) {
           if (/already\s+(registered|exists)/i.test(err.message)) {
-            setNotice(SIGNUP_NEUTRAL_NOTICE);
+            setError("An account with this @veltech.edu.in email already exists. Please sign in.");
+            return;
+          }
+          if (/veltech\.edu\.in/i.test(err.message)) {
+            setError(VELTECH_ONLY_ERROR);
             return;
           }
           throw err;
         }
-        setNotice(SIGNUP_NEUTRAL_NOTICE);
+        if (data.session) {
+          router.push("/dashboard");
+          router.refresh();
+          return;
+        }
+        setNotice(SIGNUP_PENDING_NOTICE);
       }
     } catch (err) {
       if (mode === "signin") {
@@ -71,7 +101,10 @@ export default function LoginPage() {
       const supabase = createClient();
       const { error: err } = await supabase.auth.signInWithOAuth({
         provider: "google",
-        options: { redirectTo: `${window.location.origin}/auth/callback` },
+        options: {
+          redirectTo: `${window.location.origin}/auth/callback`,
+          queryParams: { hd: "veltech.edu.in" },
+        },
       });
       if (err) throw err;
     } catch (err) {
@@ -135,7 +168,7 @@ export default function LoginPage() {
               autoComplete="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              placeholder="teacher@college.edu"
+              placeholder="teacher@veltech.edu.in"
               className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-teal-700 focus:outline-none focus:ring-2 focus:ring-teal-700/20"
             />
           </div>

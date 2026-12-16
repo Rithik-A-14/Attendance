@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
+import { isAllowedVeltechEmail } from "@/lib/validation/email";
 
 function resolveBaseOrigin(request: Request): string {
   const configured =
@@ -25,8 +26,13 @@ export async function GET(request: Request) {
 
   if (code) {
     const supabase = await createClient();
-    const { error } = await supabase.auth.exchangeCodeForSession(code);
+    const { data, error } = await supabase.auth.exchangeCodeForSession(code);
     if (!error) {
+      const userEmail = data.user?.email ?? "";
+      if (!isAllowedVeltechEmail(userEmail)) {
+        await supabase.auth.signOut();
+        return NextResponse.redirect(`${origin}/login?error=veltech_email_required`);
+      }
       return NextResponse.redirect(`${origin}/dashboard`);
     }
   }

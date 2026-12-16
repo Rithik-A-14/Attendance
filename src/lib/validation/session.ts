@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { isAllowedVeltechEmail } from "./email";
 
 const SELFIE_DATA_URL_RE =
   /^data:image\/(jpeg|jpg|png|webp);base64,[A-Za-z0-9+/]+={0,2}$/;
@@ -43,7 +44,8 @@ export const checkinPayloadSchema = z.object({
     .trim()
     .toLowerCase()
     .email("Valid college email is required")
-    .max(254),
+    .max(254)
+    .refine(isAllowedVeltechEmail, "Only @veltech.edu.in email addresses are allowed"),
   phone: z
     .string()
     .trim()
@@ -74,6 +76,7 @@ export const overrideAttendanceSchema = z
       .toLowerCase()
       .email("Valid college email is required")
       .max(254)
+      .refine(isAllowedVeltechEmail, "Only @veltech.edu.in email addresses are allowed")
       .nullable()
       .optional(),
     phone: z.string().trim().max(32).nullable().optional(),
