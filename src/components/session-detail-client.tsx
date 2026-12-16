@@ -1,6 +1,14 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  startTransition,
+  useCallback,
+  useEffect,
+  useMemo,
+  useOptimistic,
+  useRef,
+  useState,
+} from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -127,6 +135,32 @@ function getRowKey(entry: RosterEntry): string {
   return entry.record_id ?? entry.student_id ?? `roll:${entry.roll_no}`;
 }
 
+function prefersReducedMotion(): boolean {
+  if (typeof window === "undefined" || typeof window.matchMedia !== "function") {
+    return false;
+  }
+  return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+}
+
+function runViewTransition(update: () => void): void {
+  if (
+    typeof document !== "undefined" &&
+    "startViewTransition" in document &&
+    typeof document.startViewTransition === "function" &&
+    !prefersReducedMotion()
+  ) {
+    document.startViewTransition(update);
+  } else {
+    update();
+  }
+}
+
+interface ToastState {
+  id: number;
+  message: string;
+  onUndo?: () => void;
+}
+
 export function SessionDetailClient({
   initialSession,
   course,
@@ -143,8 +177,22 @@ export function SessionDetailClient({
   const [refreshing, setRefreshing] = useState(false);
   const [updatingKey, setUpdatingKey] = useState<string | null>(null);
   const [closingSession, setClosingSession] = useState(false);
+  const [pendingClose, setPendingClose] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [notice, setNotice] = useState<string | null>(null);
+  const [toast, setToast] = useState<ToastState | null>(null);
+
+  const [optimisticRoster, addOptimisticOverride] = useOptimistic(
+    roster,
+    (currentRoster: RosterEntry[], action: { rowKey: string; nextStatus: RosterStatus }) =>
+      currentRoster.map((entry) =>
+        getRowKey(entry) === action.rowKey ? { ...entry, status: action.nextStatus } : entry
+      )
+  );
+
+  const optimisticCounts = useMemo(
+    () => (optimisticRoster === roster ? counts : computeCounts(optimisticRoster)),
+    [optimisticRoster, roster, counts]
+  );
 
   // Manual student add form
   const [manualRollNo, setManualRollNo] = useState("");
@@ -153,13 +201,63 @@ export function SessionDetailClient({
   const [manualStatus, setManualStatus] = useState<OverrideStatus>("present");
   const [addingStudent, setAddingStudent] = useState(false);
 
-  // Selfie preview modal
+  // Selfie preview bottom-sheet modal
   const [previewKey, setPreviewKey] = useState<string | null>(null);
+  const [sheetDragY, setSheetDragY] = useState(0);
+  const [isSheetDragging, setIsSheetDragging] = useState(false);
+  const dragStartYRef = useRef<number | null>(null);
+  const dragStartTimeRef = useRef<number>(0);
+  const activePointerIdRef = useRef<number | null>(null);
 
   const previewEntry = useMemo(() => {
     if (!previewKey) return null;
-    return roster.find((r) => getRowKey(r) === previewKey) ?? null;
-  }, [roster, previewKey]);
+    return optimisticRoster.find((r) => getRowKey(r) === previewKey) ?? null;
+  }, [optimisticRoster, previewKey]);
+
+  const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const closeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const toastIdRef = useRef(0);
+
+  const dismissToast = useCallback(() => {
+    if (toastTimerRef.current) {
+      clearTimeout(toastTimerRef.current);
+      toastTimerRef.current = null;
+    }
+    setToast(null);
+  }, []);
+
+  const showToast = useCallback((message: string, onUndo?: () => void) => {
+    if (toastTimerRef.current) {
+      clearTimeout(toastTimerRef.current);
+    }
+    const id = ++toastIdRef.current;
+    setToast({ id, message, onUndo });
+    toastTimerRef.current = setTimeout(() => {
+      setToast((current) => (current?.id === id ? null : current));
+      toastTimerRef.current = null;
+    }, 6000);
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
+      if (closeTimerRef.current) clearTimeout(closeTimerRef.current);
+    };
+  }, []);
+
+  const openSelfieModal = useCallback((rowKey: string) => {
+    setSheetDragY(0);
+    setIsSheetDragging(false);
+    runViewTransition(() => setPreviewKey(rowKey));
+  }, []);
+
+  const closeSelfieModal = useCallback(() => {
+    activePointerIdRef.current = null;
+    dragStartYRef.current = null;
+    setIsSheetDragging(false);
+    setSheetDragY(0);
+    runViewTransition(() => setPreviewKey(null));
+  }, []);
 
   const inFlightRefreshRef = useRef(false);
   const queuedRefreshRef = useRef(false);
@@ -224,19 +322,39 @@ export function SessionDetailClient({
     };
   }, [initialSession.id, refreshAttendance, router]);
 
+  // Stale-while-revalidate on window focus, tab visibility, or reconnect
+  useEffect(() => {
+    function handleFocusOrOnline() {
+      void refreshAttendance(false);
+    }
+    function handleVisibilityChange() {
+      if (document.visibilityState === "visible") {
+        void refreshAttendance(false);
+      }
+    }
+    window.addEventListener("focus", handleFocusOrOnline);
+    window.addEventListener("online", handleFocusOrOnline);
+    document.addEventListener("visibilitychange", handleVisibilityChange);
+    return () => {
+      window.removeEventListener("focus", handleFocusOrOnline);
+      window.removeEventListener("online", handleFocusOrOnline);
+      document.removeEventListener("visibilitychange", handleVisibilityChange);
+    };
+  }, [refreshAttendance]);
+
   // Close selfie modal on Escape
   useEffect(() => {
     if (!previewKey) return;
     function onKeyDown(e: KeyboardEvent) {
-      if (e.key === "Escape") setPreviewKey(null);
+      if (e.key === "Escape") closeSelfieModal();
     }
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [previewKey]);
+  }, [previewKey, closeSelfieModal]);
 
   const filteredRoster = useMemo(() => {
     const q = search.trim().toLowerCase();
-    return roster.filter((entry) => {
+    return optimisticRoster.filter((entry) => {
       if (filter !== "all" && entry.status !== filter) return false;
       if (!q) return true;
       return (
@@ -246,47 +364,70 @@ export function SessionDetailClient({
         (entry.phone ?? "").toLowerCase().includes(q)
       );
     });
-  }, [roster, filter, search]);
+  }, [optimisticRoster, filter, search]);
 
-  async function handleOverride(entry: RosterEntry, nextStatus: OverrideStatus) {
+  function handleOverride(
+    entry: RosterEntry,
+    nextStatus: OverrideStatus,
+    options?: { isUndo?: boolean }
+  ) {
     const rowKey = getRowKey(entry);
+    const previousStatus = entry.status;
     setError(null);
-    setNotice(null);
     setUpdatingKey(rowKey);
 
-    try {
-      const payload = entry.record_id
-        ? { record_id: entry.record_id, status: nextStatus }
-        : {
-            roll_no: entry.roll_no,
-            college_email: entry.college_email || undefined,
-            phone: entry.phone || undefined,
-            status: nextStatus,
-          };
+    startTransition(async () => {
+      addOptimisticOverride({ rowKey, nextStatus });
+      try {
+        const payload = entry.record_id
+          ? { record_id: entry.record_id, status: nextStatus }
+          : {
+              roll_no: entry.roll_no,
+              college_email: entry.college_email || undefined,
+              phone: entry.phone || undefined,
+              status: nextStatus,
+            };
 
-      const res = await fetch(`/api/sessions/${session.id}/attendance`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload),
-      });
-      const data = await res.json();
-      if (!res.ok) {
-        throw new Error(data.error ?? "Failed to update attendance");
+        const res = await fetch(`/api/sessions/${session.id}/attendance`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          throw new Error(data.error ?? "Failed to update attendance");
+        }
+
+        await refreshAttendance(false);
+        if (options?.isUndo) {
+          showToast(`Reverted ${entry.roll_no} to ${STATUS_LABEL[nextStatus]}.`);
+        } else {
+          const canUndo = previousStatus !== "absent" && previousStatus !== nextStatus;
+          showToast(
+            `Marked ${entry.roll_no} as ${STATUS_LABEL[nextStatus]}.`,
+            canUndo
+              ? () => {
+                  dismissToast();
+                  handleOverride(
+                    { ...entry, status: nextStatus },
+                    previousStatus,
+                    { isUndo: true }
+                  );
+                }
+              : undefined
+          );
+        }
+      } catch (err) {
+        setError(err instanceof Error ? err.message : "Failed to update attendance");
+      } finally {
+        setUpdatingKey(null);
       }
-
-      await refreshAttendance(false);
-      setNotice(`Marked ${entry.roll_no} as ${STATUS_LABEL[nextStatus]}.`);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to update attendance");
-    } finally {
-      setUpdatingKey(null);
-    }
+    });
   }
 
   async function handleAddStudentManually(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
-    setNotice(null);
     setAddingStudent(true);
 
     try {
@@ -305,7 +446,9 @@ export function SessionDetailClient({
         throw new Error(data.error ?? "Failed to add student");
       }
 
-      setNotice(`Saved manual attendance (${STATUS_LABEL[manualStatus]}) for ${manualRollNo.trim()}.`);
+      showToast(
+        `Saved manual attendance (${STATUS_LABEL[manualStatus]}) for ${manualRollNo.trim()}.`
+      );
       setManualRollNo("");
       setManualEmail("");
       setManualPhone("");
@@ -318,7 +461,7 @@ export function SessionDetailClient({
     }
   }
 
-  async function handleCloseSession() {
+  const commitCloseSession = useCallback(async () => {
     setError(null);
     setClosingSession(true);
     try {
@@ -336,21 +479,77 @@ export function SessionDetailClient({
       } else {
         setSession((prev) => ({ ...prev, status: "closed", ended_at: new Date().toISOString() }));
       }
-      setNotice("Session closed. Manual overrides and CSV export remain available.");
+      showToast("Session closed. Manual overrides and CSV export remain available.");
       router.refresh();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to close session");
     } finally {
       setClosingSession(false);
     }
+  }, [router, session.id, showToast]);
+
+  const cancelPendingClose = useCallback(() => {
+    if (closeTimerRef.current) {
+      clearTimeout(closeTimerRef.current);
+      closeTimerRef.current = null;
+    }
+    setPendingClose(false);
+    dismissToast();
+  }, [dismissToast]);
+
+  function handleCloseSession() {
+    if (pendingClose || closingSession) return;
+    setError(null);
+    setPendingClose(true);
+    closeTimerRef.current = setTimeout(() => {
+      closeTimerRef.current = null;
+      setPendingClose(false);
+      void commitCloseSession();
+    }, 6000);
+    showToast("Closing session in 6s...", cancelPendingClose);
+  }
+
+  function handleSheetPointerDown(e: React.PointerEvent<HTMLDivElement>) {
+    if (e.button !== 0 && e.pointerType === "mouse") return;
+    if ((e.target as HTMLElement).closest("button, a, input, select, textarea")) return;
+    activePointerIdRef.current = e.pointerId;
+    dragStartYRef.current = e.clientY - sheetDragY;
+    dragStartTimeRef.current = performance.now();
+    setIsSheetDragging(true);
+    e.currentTarget.setPointerCapture?.(e.pointerId);
+  }
+
+  function handleSheetPointerMove(e: React.PointerEvent<HTMLDivElement>) {
+    if (!isSheetDragging || activePointerIdRef.current !== e.pointerId) return;
+    if (dragStartYRef.current === null) return;
+    const deltaY = Math.max(0, e.clientY - dragStartYRef.current);
+    setSheetDragY(deltaY);
+  }
+
+  function handleSheetPointerEnd(e: React.PointerEvent<HTMLDivElement>) {
+    if (activePointerIdRef.current !== e.pointerId) return;
+    const deltaY =
+      dragStartYRef.current !== null ? Math.max(0, e.clientY - dragStartYRef.current) : sheetDragY;
+    const elapsedMs = Math.max(1, performance.now() - dragStartTimeRef.current);
+    const velocityPxPerMs = deltaY / elapsedMs;
+
+    activePointerIdRef.current = null;
+    dragStartYRef.current = null;
+    setIsSheetDragging(false);
+
+    if (deltaY > 100 || (deltaY > 24 && velocityPxPerMs > 0.5)) {
+      closeSelfieModal();
+    } else {
+      setSheetDragY(0);
+    }
   }
 
   const tabs: { key: AttendanceFilter; label: string; count: number }[] = [
-    { key: "all", label: "All", count: counts.total },
-    { key: "present", label: "Present", count: counts.present },
-    { key: "absent", label: "Absent", count: counts.absent },
-    { key: "excused", label: "Excused", count: counts.excused },
-    { key: "rejected", label: "Rejected", count: counts.rejected },
+    { key: "all", label: "All", count: optimisticCounts.total },
+    { key: "present", label: "Present", count: optimisticCounts.present },
+    { key: "absent", label: "Absent", count: optimisticCounts.absent },
+    { key: "excused", label: "Excused", count: optimisticCounts.excused },
+    { key: "rejected", label: "Rejected", count: optimisticCounts.rejected },
   ];
 
   return (
@@ -400,7 +599,7 @@ export function SessionDetailClient({
               type="button"
               onClick={() => void refreshAttendance(true)}
               disabled={refreshing}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 transition hover:bg-slate-50 disabled:opacity-50"
+              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 transition hover:bg-slate-50 disabled:opacity-50 sm:min-h-0"
             >
               <RefreshCw
                 className={`h-3.5 w-3.5 ${refreshing ? "animate-spin" : ""}`}
@@ -412,7 +611,7 @@ export function SessionDetailClient({
             <a
               href={`/api/sessions/${session.id}/export`}
               download
-              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-800 transition hover:bg-slate-50"
+              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-800 transition hover:bg-slate-50 sm:min-h-0"
             >
               <Download className="h-3.5 w-3.5 text-teal-700" aria-hidden="true" />
               Download CSV
@@ -420,7 +619,7 @@ export function SessionDetailClient({
 
             <Link
               href={`/dashboard/sessions/${session.id}/projector`}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-teal-700 px-3.5 py-1.5 text-xs font-semibold text-white transition hover:bg-teal-800"
+              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg bg-teal-700 px-3.5 py-1.5 text-xs font-semibold text-white transition hover:bg-teal-800 sm:min-h-0"
             >
               <Monitor className="h-3.5 w-3.5" aria-hidden="true" />
               Projector QR
@@ -457,7 +656,7 @@ export function SessionDetailClient({
             <h1 className="mt-2 text-2xl font-bold tracking-tight text-slate-900">
               {course?.name ?? "Class Session"}
             </h1>
-            <p className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-500">
+            <p className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs tabular-nums text-slate-500">
               <span>Started: {formatDateTime(session.started_at)}</span>
               {session.ended_at && <span>Ended: {formatDateTime(session.ended_at)}</span>}
               <span className="inline-flex items-center gap-1">
@@ -471,12 +670,14 @@ export function SessionDetailClient({
           {session.status === "active" && (
             <button
               type="button"
-              onClick={() => void handleCloseSession()}
-              disabled={closingSession}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-red-200 bg-red-50 px-3.5 py-2 text-xs font-semibold text-red-700 transition hover:bg-red-100 disabled:opacity-50"
+              onClick={handleCloseSession}
+              disabled={closingSession || pendingClose}
+              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg border border-red-200 bg-red-50 px-3.5 py-2 text-xs font-semibold text-red-700 transition hover:bg-red-100 disabled:opacity-50 sm:min-h-0"
             >
-              {closingSession && <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />}
-              End Session
+              {(closingSession || pendingClose) && (
+                <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+              )}
+              {pendingClose ? "Closing..." : "End Session"}
             </button>
           )}
         </section>
@@ -487,19 +688,12 @@ export function SessionDetailClient({
             className="flex items-center justify-between rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700"
           >
             <span>{error}</span>
-            <button type="button" onClick={() => setError(null)} aria-label="Dismiss error">
-              <X className="h-4 w-4" />
-            </button>
-          </div>
-        )}
-
-        {notice && (
-          <div
-            role="status"
-            className="flex items-center justify-between rounded-xl border border-teal-200 bg-teal-50 px-4 py-3 text-sm text-teal-800"
-          >
-            <span>{notice}</span>
-            <button type="button" onClick={() => setNotice(null)} aria-label="Dismiss notice">
+            <button
+              type="button"
+              onClick={() => setError(null)}
+              aria-label="Dismiss error"
+              className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg sm:min-h-0 sm:min-w-0"
+            >
               <X className="h-4 w-4" />
             </button>
           </div>
@@ -509,57 +703,65 @@ export function SessionDetailClient({
         <section aria-label="Attendance summary" className="grid grid-cols-2 gap-4 sm:grid-cols-4">
           <button
             type="button"
-            onClick={() => setFilter("present")}
+            onClick={() => runViewTransition(() => setFilter("present"))}
             className="rounded-2xl border border-emerald-200 bg-white p-4 text-left shadow-sm transition hover:border-emerald-300"
           >
             <div className="flex items-center justify-between text-xs font-medium text-emerald-700">
               <span>Present</span>
               <UserCheck className="h-4 w-4" aria-hidden="true" />
             </div>
-            <p className="mt-2 text-3xl font-bold text-slate-900">{counts.present}</p>
-            <p className="mt-1 text-xs text-slate-500">
-              {counts.total > 0
-                ? `${Math.round((counts.present / counts.total) * 100)}% of ${counts.total}`
+            <p className="mt-2 text-3xl font-bold tabular-nums text-slate-900">
+              {optimisticCounts.present}
+            </p>
+            <p className="mt-1 text-xs tabular-nums text-slate-500">
+              {optimisticCounts.total > 0
+                ? `${Math.round((optimisticCounts.present / optimisticCounts.total) * 100)}% of ${optimisticCounts.total}`
                 : "0 students"}
             </p>
           </button>
 
           <button
             type="button"
-            onClick={() => setFilter("absent")}
+            onClick={() => runViewTransition(() => setFilter("absent"))}
             className="rounded-2xl border border-slate-200 bg-white p-4 text-left shadow-sm transition hover:border-slate-300"
           >
             <div className="flex items-center justify-between text-xs font-medium text-slate-600">
               <span>Absent</span>
               <UserMinus className="h-4 w-4" aria-hidden="true" />
             </div>
-            <p className="mt-2 text-3xl font-bold text-slate-900">{counts.absent}</p>
+            <p className="mt-2 text-3xl font-bold tabular-nums text-slate-900">
+              {optimisticCounts.absent}
+            </p>
             <p className="mt-1 text-xs text-slate-500">Enrolled without check-in</p>
           </button>
 
           <button
             type="button"
-            onClick={() => setFilter("excused")}
+            onClick={() => runViewTransition(() => setFilter("excused"))}
             className="rounded-2xl border border-sky-200 bg-white p-4 text-left shadow-sm transition hover:border-sky-300"
           >
             <div className="flex items-center justify-between text-xs font-medium text-sky-700">
               <span>Excused</span>
               <Users className="h-4 w-4" aria-hidden="true" />
             </div>
-            <p className="mt-2 text-3xl font-bold text-slate-900">{counts.excused}</p>
+            <p className="mt-2 text-3xl font-bold tabular-nums text-slate-900">
+              {optimisticCounts.excused}
+            </p>
             <p className="mt-1 text-xs text-slate-500">Teacher excused</p>
           </button>
 
           <button
             type="button"
-            onClick={() => setFilter("rejected")}
+            onClick={() => runViewTransition(() => setFilter("rejected"))}
             className="rounded-2xl border border-red-200 bg-white p-4 text-left shadow-sm transition hover:border-red-300"
           >
             <div className="flex items-center justify-between text-xs font-medium text-red-700">
               <span>Rejected</span>
               <UserX className="h-4 w-4" aria-hidden="true" />
             </div>
-            <p className="mt-2 text-3xl font-bold text-slate-900">{counts.rejected}</p>
+            <p className="mt-2 text-3xl font-bold tabular-nums text-slate-900">
+              {optimisticCounts.rejected}
+            </p>
             <p className="mt-1 text-xs text-slate-500">Flagged or denied</p>
           </button>
         </section>
@@ -640,7 +842,7 @@ export function SessionDetailClient({
             <button
               type="submit"
               disabled={addingStudent}
-              className="inline-flex h-[38px] items-center justify-center gap-1.5 rounded-lg bg-teal-700 px-4 text-sm font-semibold text-white transition hover:bg-teal-800 disabled:opacity-50"
+              className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-lg bg-teal-700 px-4 text-sm font-semibold text-white transition hover:bg-teal-800 disabled:opacity-50 sm:h-[38px] sm:min-h-0"
             >
               {addingStudent ? (
                 <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
@@ -664,8 +866,8 @@ export function SessionDetailClient({
                     role="tab"
                     type="button"
                     aria-selected={active}
-                    onClick={() => setFilter(tab.key)}
-                    className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
+                    onClick={() => runViewTransition(() => setFilter(tab.key))}
+                    className={`inline-flex min-h-[44px] items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition sm:min-h-0 ${
                       active
                         ? "bg-teal-700 text-white"
                         : "bg-slate-100 text-slate-700 hover:bg-slate-200"
@@ -673,7 +875,7 @@ export function SessionDetailClient({
                   >
                     <span>{tab.label}</span>
                     <span
-                      className={`rounded-full px-1.5 py-0.5 text-[11px] ${
+                      className={`rounded-full px-1.5 py-0.5 text-[11px] tabular-nums ${
                         active ? "bg-teal-800 text-teal-50" : "bg-white text-slate-600"
                       }`}
                     >
@@ -728,7 +930,7 @@ export function SessionDetailClient({
                 {filteredRoster.length === 0 ? (
                   <tr>
                     <td colSpan={6} className="px-4 py-10 text-center text-sm text-slate-500">
-                      {roster.length === 0
+                      {optimisticRoster.length === 0
                         ? "No enrolled students or check-ins yet for this session."
                         : "No students match the selected filter."}
                     </td>
@@ -777,7 +979,7 @@ export function SessionDetailClient({
                           </div>
                         </td>
 
-                        <td className="px-4 py-3 align-middle text-xs text-slate-600">
+                        <td className="px-4 py-3 align-middle text-xs tabular-nums text-slate-600">
                           <p>{formatTimestamp(entry.checked_in_at)}</p>
                           <p className="mt-0.5 text-slate-500">
                             {entry.distance_m !== null && entry.distance_m !== undefined
@@ -790,7 +992,7 @@ export function SessionDetailClient({
                           {entry.selfie_url ? (
                             <button
                               type="button"
-                              onClick={() => setPreviewKey(rowKey)}
+                              onClick={() => openSelfieModal(rowKey)}
                               className="group relative inline-flex items-center overflow-hidden rounded-lg border border-slate-200 bg-slate-100 focus-visible:outline-2 focus-visible:outline-teal-700"
                               aria-label={`View selfie for ${entry.roll_no}`}
                             >
@@ -837,8 +1039,8 @@ export function SessionDetailClient({
                                   key={targetStatus}
                                   type="button"
                                   disabled={isUpdating || isCurrent}
-                                  onClick={() => void handleOverride(entry, targetStatus)}
-                                  className={`rounded-md border px-2 py-1 text-xs font-medium transition disabled:opacity-60 ${styleMap[targetStatus]}`}
+                                  onClick={() => handleOverride(entry, targetStatus)}
+                                  className={`min-h-[44px] rounded-md border px-2.5 py-1 text-xs font-medium transition disabled:opacity-60 sm:min-h-0 sm:px-2 ${styleMap[targetStatus]}`}
                                 >
                                   {STATUS_LABEL[targetStatus]}
                                 </button>
@@ -856,19 +1058,34 @@ export function SessionDetailClient({
         </section>
       </main>
 
-      {/* Selfie Audit Preview Modal */}
+      {/* Selfie Audit Preview Bottom-Sheet Modal */}
       {previewEntry && previewEntry.selfie_url && (
         <div
           role="dialog"
           aria-modal="true"
           aria-labelledby="selfie-modal-title"
-          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/70 p-4"
-          onClick={() => setPreviewKey(null)}
+          className="fixed inset-0 z-50 flex items-end justify-center bg-slate-950/70 p-0 sm:items-center sm:p-4"
+          onClick={closeSelfieModal}
         >
           <div
-            className="w-full max-w-md overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xl"
             onClick={(e) => e.stopPropagation()}
+            onPointerDown={handleSheetPointerDown}
+            onPointerMove={handleSheetPointerMove}
+            onPointerUp={handleSheetPointerEnd}
+            onPointerCancel={handleSheetPointerEnd}
+            style={{
+              transform: sheetDragY > 0 ? `translateY(${sheetDragY}px)` : undefined,
+              transition:
+                isSheetDragging || prefersReducedMotion()
+                  ? "none"
+                  : "transform 320ms cubic-bezier(0.22, 1, 0.36, 1)",
+            }}
+            className="w-full max-w-md touch-pan-x overflow-hidden rounded-t-2xl border border-slate-200 bg-white shadow-xl sm:rounded-2xl"
           >
+            <div className="flex justify-center pt-2.5 sm:hidden" aria-hidden="true">
+              <div className="h-1.5 w-10 rounded-full bg-slate-300" />
+            </div>
+
             <div className="flex items-center justify-between border-b border-slate-200 px-5 py-3.5">
               <div>
                 <h2 id="selfie-modal-title" className="text-sm font-semibold text-slate-900">
@@ -880,9 +1097,9 @@ export function SessionDetailClient({
               </div>
               <button
                 type="button"
-                onClick={() => setPreviewKey(null)}
+                onClick={closeSelfieModal}
                 aria-label="Close selfie preview"
-                className="rounded-lg p-1 text-slate-500 transition hover:bg-slate-100 hover:text-slate-800"
+                className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg text-slate-500 transition hover:bg-slate-100 hover:text-slate-800"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -900,7 +1117,7 @@ export function SessionDetailClient({
             <div className="space-y-3 p-5">
               <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600">
                 <span>{previewEntry.college_email ?? "--"}</span>
-                <span>
+                <span className="tabular-nums">
                   {formatTimestamp(previewEntry.checked_in_at)}
                   {previewEntry.distance_m !== null
                     ? ` · ${Math.round(previewEntry.distance_m)}m`
@@ -913,7 +1130,7 @@ export function SessionDetailClient({
                   href={previewEntry.selfie_url}
                   target="_blank"
                   rel="noreferrer"
-                  className="inline-flex items-center gap-1 text-xs font-medium text-teal-700 hover:underline"
+                  className="inline-flex min-h-[44px] items-center gap-1 text-xs font-medium text-teal-700 hover:underline sm:min-h-0"
                 >
                   Open original
                   <ExternalLink className="h-3 w-3" aria-hidden="true" />
@@ -928,8 +1145,8 @@ export function SessionDetailClient({
                         previewEntry.status === targetStatus ||
                         updatingKey === getRowKey(previewEntry)
                       }
-                      onClick={() => void handleOverride(previewEntry, targetStatus)}
-                      className={`rounded-lg border px-2.5 py-1.5 text-xs font-semibold transition disabled:opacity-50 ${
+                      onClick={() => handleOverride(previewEntry, targetStatus)}
+                      className={`min-h-[44px] rounded-lg border px-2.5 py-1.5 text-xs font-semibold transition disabled:opacity-50 sm:min-h-0 ${
                         targetStatus === "rejected"
                           ? "border-red-200 bg-red-50 text-red-700 hover:bg-red-100"
                           : targetStatus === "excused"
@@ -944,6 +1161,34 @@ export function SessionDetailClient({
               </div>
             </div>
           </div>
+        </div>
+      )}
+
+      {/* Undo Toast */}
+      {toast && (
+        <div
+          role="status"
+          aria-live="polite"
+          className="fixed bottom-4 right-4 z-50 flex max-w-sm items-center gap-3 rounded-xl border border-slate-800 bg-slate-900 px-4 py-3 text-sm text-white shadow-lg"
+        >
+          <span className="flex-1">{toast.message}</span>
+          {toast.onUndo && (
+            <button
+              type="button"
+              onClick={toast.onUndo}
+              className="inline-flex min-h-[44px] items-center rounded-lg bg-teal-600 px-3 py-1 text-xs font-semibold text-white transition hover:bg-teal-500 sm:min-h-0"
+            >
+              Undo
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={dismissToast}
+            aria-label="Dismiss notification"
+            className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg text-slate-400 transition hover:text-white sm:min-h-0 sm:min-w-0"
+          >
+            <X className="h-4 w-4" />
+          </button>
         </div>
       )}
     </div>
