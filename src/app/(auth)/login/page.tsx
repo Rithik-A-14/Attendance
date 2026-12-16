@@ -94,25 +94,6 @@ export default function LoginPage() {
     }
   }
 
-  async function handleGoogleLogin() {
-    setError(null);
-    setLoading(true);
-    try {
-      const supabase = createClient();
-      const { error: err } = await supabase.auth.signInWithOAuth({
-        provider: "google",
-        options: {
-          redirectTo: `${window.location.origin}/auth/callback`,
-          queryParams: { hd: "veltech.edu.in" },
-        },
-      });
-      if (err) throw err;
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Google sign-in failed");
-      setLoading(false);
-    }
-  }
-
   return (
     <main className="min-h-screen flex items-center justify-center bg-slate-50 px-4 py-12">
       <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-8 shadow-sm">
@@ -202,21 +183,6 @@ export default function LoginPage() {
             {mode === "signin" ? "Sign In" : "Create Account"}
           </button>
         </form>
-
-        <div className="my-5 flex items-center gap-3">
-          <div className="h-px flex-1 bg-slate-200" />
-          <span className="text-xs uppercase text-slate-400">or</span>
-          <div className="h-px flex-1 bg-slate-200" />
-        </div>
-
-        <button
-          type="button"
-          onClick={handleGoogleLogin}
-          disabled={loading}
-          className="w-full rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm font-medium text-slate-700 transition hover:bg-slate-50 disabled:opacity-50"
-        >
-          Continue with Google
-        </button>
 
         <p className="mt-6 text-center text-sm text-slate-600">
           {mode === "signin" ? "New teacher? " : "Already registered? "}
