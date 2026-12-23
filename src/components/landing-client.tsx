@@ -466,10 +466,17 @@ export function LandingClient() {
           </div>
 
           <Tabs defaultSelectedKey="roster" className="mt-8 w-full">
-            <Tabs.ListContainer>
-              <Tabs.List aria-label="Workflow stages" className="flex flex-wrap gap-2">
+            <Tabs.ListContainer className="w-full">
+              <Tabs.List
+                aria-label="Workflow stages"
+                className="grid w-full grid-cols-1 gap-1.5 rounded-xl bg-slate-100 p-1.5 sm:grid-cols-3"
+              >
                 {(Object.keys(WORKFLOW_STAGES) as WorkflowStageKey[]).map((key) => (
-                  <Tabs.Tab key={key} id={key} className="min-h-[44px] px-4 text-xs font-bold">
+                  <Tabs.Tab
+                    key={key}
+                    id={key}
+                    className="flex min-h-[44px] w-full items-center justify-center rounded-lg px-4 text-center text-xs font-bold"
+                  >
                     {WORKFLOW_STAGES[key].step} · {WORKFLOW_STAGES[key].title}
                     <Tabs.Indicator />
                   </Tabs.Tab>

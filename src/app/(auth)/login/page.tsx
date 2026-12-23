@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { Alert, Button, Card, Input, Label, TextField } from "@heroui/react";
-import { QrCode, Loader2 } from "lucide-react";
+import { QrCode, Loader2, Sparkles } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { isAllowedVeltechEmail } from "@/lib/validation/email";
 
@@ -130,25 +130,21 @@ export default function LoginPage() {
             </Button>
           </form>
 
-          <div className="rounded-xl border border-slate-200 bg-slate-50 p-3.5 text-center">
-            <p className="text-xs text-slate-600">
-              Explore all features with the pre-seeded admin account.
-            </p>
-            <Button
-              type="button"
-              variant="secondary"
-              fullWidth
-              isDisabled={loading}
-              onPress={() => {
-                setEmail("demo@veltech.edu.in");
-                setPassword("VelTechDemo@2026");
-                setError(null);
-              }}
-              className="mt-2 min-h-[44px] font-semibold"
-            >
-              Fill Demo Account
-            </Button>
-          </div>
+          <Button
+            type="button"
+            variant="secondary"
+            fullWidth
+            isDisabled={loading}
+            onPress={() => {
+              setEmail("demo@veltech.edu.in");
+              setPassword("VelTechDemo@2026");
+              setError(null);
+            }}
+            className="min-h-[44px] rounded-xl border border-[#F3C677] bg-[#FDF0D5] font-medium text-slate-900 shadow-none hover:bg-[#FCE6BA]"
+          >
+            <Sparkles className="h-4 w-4 text-[#B45309]" aria-hidden="true" />
+            Try the demo account
+          </Button>
         </Card.Content>
 
         <Card.Footer className="mt-5 flex flex-col items-center gap-2 p-0 text-xs text-slate-500">
