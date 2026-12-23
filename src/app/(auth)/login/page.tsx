@@ -121,7 +121,25 @@ export default function LoginPage() {
           </button>
         </form>
 
-        <p className="mt-6 text-center text-xs text-slate-500">
+        <div className="mt-5 rounded-xl border border-slate-200 bg-slate-50 p-3.5 text-center">
+          <p className="text-xs text-slate-600">
+            Explore all features with the pre-seeded admin account.
+          </p>
+          <button
+            type="button"
+            disabled={loading}
+            onClick={() => {
+              setEmail("demo@veltech.edu.in");
+              setPassword("VelTechDemo@2026");
+              setError(null);
+            }}
+            className="mt-2 inline-flex min-h-[40px] w-full items-center justify-center rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-800 transition hover:bg-slate-100 disabled:opacity-50"
+          >
+            Fill Demo Account
+          </button>
+        </div>
+
+        <p className="mt-5 text-center text-xs text-slate-500">
           Public account registration is currently disabled.
         </p>
 
