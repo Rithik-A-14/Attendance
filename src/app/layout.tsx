@@ -1,9 +1,18 @@
 import type { Metadata, Viewport } from "next";
+import { Space_Grotesk } from "next/font/google";
 import "./globals.css";
+
+const spaceGrotesk = Space_Grotesk({
+  subsets: ["latin"],
+  weight: ["500", "700"],
+  variable: "--font-display",
+  display: "swap",
+});
 
 export const metadata: Metadata = {
   title: "Attendance — Classroom QR & Geofence Check-In",
-  description: "Rotating QR, GPS geofence, and live selfie attendance for classrooms.",
+  description:
+    "Proxy-resistant classroom attendance for Vel Tech: static session QR, server-side GPS geofencing, live front selfie, and Excel/CSV roster sync.",
 };
 
 export const viewport: Viewport = {
@@ -34,7 +43,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en">
+    <html lang="en" className={spaceGrotesk.variable}>
       <head>
         <script
           type="speculationrules"
