@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
+import { Button } from "@heroui/react";
 import { ArrowRight, CheckCircle2, Lock, MapPin, ShieldAlert } from "lucide-react";
 
 type WorkflowStageKey = "roster" | "projector" | "audit";
@@ -391,15 +392,31 @@ export function LandingClient() {
               <div>
                 <div className="flex items-center justify-between border-b border-white/10 pb-4">
                   <span className="font-mono text-xs text-[#9FB0AE]">POST /api/checkin</span>
-                  <span
-                    className={`rounded-md px-2.5 py-1 font-mono text-xs font-bold ${
-                      simResult.ok
-                        ? "bg-emerald-500/15 text-emerald-300"
-                        : "bg-red-500/15 text-red-300"
-                    }`}
-                  >
-                    {simResult.status}
-                  </span>
+                  <div className="flex items-center gap-2">
+                    <Button
+                      variant="tertiary"
+                      size="sm"
+                      onPress={() => {
+                        setDistanceM(48);
+                        setRadiusM(300);
+                        setSessionActive(true);
+                        setStrictRoster(true);
+                        setEnrolled(true);
+                        setDeviceReused(false);
+                      }}
+                    >
+                      Reset
+                    </Button>
+                    <span
+                      className={`rounded-md px-2.5 py-1 font-mono text-xs font-bold ${
+                        simResult.ok
+                          ? "bg-emerald-500/15 text-emerald-300"
+                          : "bg-red-500/15 text-red-300"
+                      }`}
+                    >
+                      {simResult.status}
+                    </span>
+                  </div>
                 </div>
 
                 <div className="mt-5 flex items-start gap-3">
