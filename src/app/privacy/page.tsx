@@ -167,7 +167,7 @@ export default function PrivacyPage() {
       </article>
 
       <footer className="border-t border-slate-200 bg-white py-5 text-center text-xs text-slate-500">
-        <span>Attendance — Single-Institution Web Platform</span>
+        <span>© 2026 Rithik A. All rights reserved. · Attendance</span>
         <span className="mx-2" aria-hidden="true">
           ·
         </span>

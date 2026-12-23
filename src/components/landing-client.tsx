@@ -567,7 +567,7 @@ export function LandingClient() {
 
       <footer className="border-t border-slate-200 bg-white py-8">
         <div className="flex w-full flex-wrap items-center justify-between gap-4 px-6 text-xs text-slate-500 lg:px-10">
-          <span>Attendance — Vel Tech Classroom Verification</span>
+          <span>© 2026 Rithik A. All rights reserved. · Attendance — Vel Tech Classroom Verification</span>
           <div className="flex items-center gap-5">
             <Link href="/login" className="font-medium text-slate-700 hover:text-slate-900">
               Teacher Sign In
