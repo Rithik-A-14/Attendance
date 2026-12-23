@@ -140,9 +140,9 @@ export default function LoginPage() {
               setPassword("VelTechDemo@2026");
               setError(null);
             }}
-            className="min-h-[44px] rounded-xl border border-[#F3C677] bg-[#FDF0D5] font-medium text-slate-900 shadow-none hover:bg-[#FCE6BA]"
+            className="min-h-[44px] rounded-xl border border-teal-200 bg-teal-50 font-medium text-teal-950 shadow-none hover:bg-teal-100"
           >
-            <Sparkles className="h-4 w-4 text-[#B45309]" aria-hidden="true" />
+            <Sparkles className="h-4 w-4 text-teal-700" aria-hidden="true" />
             Try the demo account
           </Button>
         </Card.Content>

@@ -14,6 +14,9 @@
     <img src="https://img.shields.io/badge/TypeScript-5.8-3178C6?style=for-the-badge&logo=typescript&logoColor=white" alt="TypeScript 5.8" />
     <img src="https://img.shields.io/badge/Supabase-Postgres%20%2B%20RLS-3ECF8E?style=for-the-badge&logo=supabase&logoColor=white" alt="Supabase" />
     <img src="https://img.shields.io/badge/Tests-46%20Passing-16A34A?style=for-the-badge&logo=vitest&logoColor=white" alt="46 Vitest Tests Passing" />
+    <a href="LICENSE">
+      <img src="https://img.shields.io/badge/License-MIT-0F766E?style=for-the-badge" alt="MIT License" />
+    </a>
   </p>
 
   <p>
@@ -224,3 +227,9 @@ npm run build  # Verify TypeScript & Next.js production build
 | **Sessions API** | `POST /api/sessions`, `PATCH /api/sessions/[id]`, `GET /api/sessions/[id]/qr-token` | Start/close sessions and issue signed static session QR tokens |
 | **Attendance API** | `POST /api/checkin`, `GET/POST /api/sessions/[id]/attendance`, `GET /api/sessions/[id]/export` | Student check-in, teacher overrides, and CSV export |
 | **Cron** | `GET /api/cron/retention` | Purges expired selfies (`Authorization: Bearer $CRON_SECRET`) |
+
+---
+
+## License
+
+This project is licensed under the [MIT License](LICENSE) — Copyright © 2026 Rithik A.
