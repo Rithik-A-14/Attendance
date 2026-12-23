@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -63,9 +63,45 @@ export function DashboardClient({ userEmail, initialCourses }: DashboardClientPr
   const [editRadius, setEditRadius] = useState("");
   const [savingGeofence, setSavingGeofence] = useState(false);
   const [editGeofenceError, setEditGeofenceError] = useState<string | null>(null);
+  const [lastTimingNote, setLastTimingNote] = useState<string | null>(null);
+  const [activeElapsedMs, setActiveElapsedMs] = useState(0);
 
   const createCourseKeyRef = useRef<string | null>(null);
   const startSessionKeysRef = useRef<Record<string, string>>({});
+
+  const isBusy = submitting || startingCourseId !== null || savingGeofence;
+
+  useEffect(() => {
+    if (!isBusy) {
+      setActiveElapsedMs(0);
+      return;
+    }
+    const start = performance.now();
+    const id = window.setInterval(() => {
+      setActiveElapsedMs(Math.round(performance.now() - start));
+    }, 100);
+    return () => window.clearInterval(id);
+  }, [isBusy]);
+
+  // Stale-while-revalidate on window focus, online reconnect, or visible tab
+  useEffect(() => {
+    const revalidate = () => {
+      router.refresh();
+    };
+    const onVisibility = () => {
+      if (document.visibilityState === "visible") {
+        router.refresh();
+      }
+    };
+    window.addEventListener("focus", revalidate);
+    window.addEventListener("online", revalidate);
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => {
+      window.removeEventListener("focus", revalidate);
+      window.removeEventListener("online", revalidate);
+      document.removeEventListener("visibilitychange", onVisibility);
+    };
+  }, [router]);
 
   function resetCreateCourseKey() {
     createCourseKeyRef.current = null;
@@ -109,6 +145,7 @@ export function DashboardClient({ userEmail, initialCourses }: DashboardClientPr
       createCourseKeyRef.current = crypto.randomUUID();
     }
 
+    const reqStart = performance.now();
     try {
       const res = await fetch("/api/courses", {
         method: "POST",
@@ -127,6 +164,7 @@ export function DashboardClient({ userEmail, initialCourses }: DashboardClientPr
         }),
       });
       const data = await res.json();
+      const durationMs = Math.round(performance.now() - reqStart);
       if (!res.ok) {
         throw new Error(data.error ?? "Failed to create classroom");
       }
@@ -136,6 +174,7 @@ export function DashboardClient({ userEmail, initialCourses }: DashboardClientPr
         { ...data.course, course_students: [{ count: data.studentCount ?? 0 }] },
         ...prev,
       ]);
+      setLastTimingNote(`Classroom saved in ${durationMs}ms`);
       setCode("");
       setName("");
       setStudents([]);
@@ -157,6 +196,7 @@ export function DashboardClient({ userEmail, initialCourses }: DashboardClientPr
       startSessionKeysRef.current[courseId] = crypto.randomUUID();
     }
 
+    const reqStart = performance.now();
     try {
       const res = await fetch("/api/sessions", {
         method: "POST",
@@ -167,11 +207,13 @@ export function DashboardClient({ userEmail, initialCourses }: DashboardClientPr
         body: JSON.stringify({ course_id: courseId }),
       });
       const data = await res.json().catch(() => ({}));
+      const durationMs = Math.round(performance.now() - reqStart);
       if (!res.ok || !data.session?.id) {
         throw new Error(data.error ?? "Failed to start live session");
       }
 
       delete startSessionKeysRef.current[courseId];
+      setLastTimingNote(`Session started in ${durationMs}ms`);
       router.push(`/dashboard/sessions/${data.session.id}/projector`);
     } catch (err) {
       setSessionError({
@@ -211,6 +253,7 @@ export function DashboardClient({ userEmail, initialCourses }: DashboardClientPr
     if (savingGeofence) return;
     setEditGeofenceError(null);
     setSavingGeofence(true);
+    const reqStart = performance.now();
     try {
       const res = await fetch(`/api/courses/${courseId}`, {
         method: "PATCH",
@@ -222,6 +265,7 @@ export function DashboardClient({ userEmail, initialCourses }: DashboardClientPr
         }),
       });
       const data = await res.json().catch(() => ({}));
+      const durationMs = Math.round(performance.now() - reqStart);
       if (!res.ok || !data.course) {
         throw new Error(data.error ?? "Failed to update geofence");
       }
@@ -230,6 +274,7 @@ export function DashboardClient({ userEmail, initialCourses }: DashboardClientPr
           item.id === courseId ? { ...item, ...data.course } : item
         )
       );
+      setLastTimingNote(`Geofence updated in ${durationMs}ms`);
       setEditingCourseId(null);
       router.refresh();
     } catch (err) {
@@ -273,28 +318,28 @@ export function DashboardClient({ userEmail, initialCourses }: DashboardClientPr
   );
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900">
-      <header className="border-b border-slate-200 bg-white">
+    <div className="min-h-screen bg-[#0B1112] text-[#F1F5F4]">
+      <header className="border-b border-white/10 bg-[#111B1C]">
         <div className="mx-auto flex max-w-5xl items-center justify-between px-6 py-4">
-          <div className="flex items-center gap-2 font-semibold text-slate-900">
-            <QrCode className="h-5 w-5 text-teal-700" aria-hidden="true" />
+          <Link href="/" className="flex items-center gap-2 font-bold tracking-tight text-[#F1F5F4]">
+            <QrCode className="h-5 w-5 text-[#2DD4BF]" aria-hidden="true" />
             <span>Attendance</span>
-          </div>
+          </Link>
           <div className="flex items-center gap-2 sm:gap-3">
-            <span className="hidden text-xs text-slate-500 sm:inline">{userEmail}</span>
+            <span className="hidden text-xs text-[#9FB0AE] sm:inline">{userEmail}</span>
             <CommandMenu actions={commandActions} />
             <Link
               href="/dashboard/admin"
-              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-medium text-slate-700 transition hover:bg-slate-50"
+              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg border border-white/15 bg-[#0B1112] px-3 py-1.5 text-xs font-medium text-[#CBD5D4] transition hover:border-white/30 hover:text-[#F1F5F4]"
             >
-              <Shield className="h-3.5 w-3.5 text-teal-700" aria-hidden="true" />
+              <Shield className="h-3.5 w-3.5 text-[#2DD4BF]" aria-hidden="true" />
               Admin
             </Link>
             <button
               type="button"
               data-no-prerender
               onClick={handleSignOut}
-              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-medium text-slate-700 transition hover:bg-slate-50"
+              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg border border-white/15 bg-[#0B1112] px-3 py-1.5 text-xs font-medium text-[#CBD5D4] transition hover:border-white/30 hover:text-[#F1F5F4]"
             >
               <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
               Sign Out
@@ -306,15 +351,20 @@ export function DashboardClient({ userEmail, initialCourses }: DashboardClientPr
       <main className="mx-auto max-w-5xl px-6 py-8">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
-            <h1 className="text-2xl font-bold tracking-tight text-slate-900">Classrooms</h1>
-            <p className="mt-1 text-sm text-slate-600">
+            <h1 className="text-2xl font-bold tracking-tight text-[#F1F5F4]">Classrooms</h1>
+            <p className="mt-1 text-sm text-[#9FB0AE]">
               Create classrooms, upload student Excel rosters, and launch live QR sessions.
             </p>
+            {lastTimingNote && (
+              <p className="mt-1.5 font-mono text-xs tabular-nums text-[#2DD4BF]" role="status">
+                {lastTimingNote}
+              </p>
+            )}
           </div>
           <button
             type="button"
             onClick={() => setShowForm((v) => !v)}
-            className="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg bg-teal-700 px-4 py-2 text-sm font-semibold text-white transition hover:bg-teal-800"
+            className="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg bg-[#2DD4BF] px-4 py-2 text-sm font-bold text-[#091414] transition hover:bg-[#5EEAD4]"
           >
             <Plus className="h-4 w-4" aria-hidden="true" />
             {showForm ? "Cancel" : "New Classroom"}
@@ -324,19 +374,19 @@ export function DashboardClient({ userEmail, initialCourses }: DashboardClientPr
         {showForm && (
           <form
             onSubmit={handleCreateCourse}
-            className="mt-6 space-y-5 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm"
+            className="mt-6 space-y-5 rounded-2xl border border-white/12 bg-[#111B1C] p-6"
           >
-            <h2 className="text-lg font-semibold text-slate-900">Create Classroom</h2>
+            <h2 className="text-lg font-bold text-[#F1F5F4]">Create Classroom</h2>
 
             {error && (
-              <div role="alert" className="rounded-lg border border-red-200 bg-red-50 px-3.5 py-2.5 text-sm text-red-700">
+              <div role="alert" className="rounded-lg border border-red-400/40 bg-red-950/40 px-3.5 py-2.5 text-sm text-red-200">
                 {error}
               </div>
             )}
 
             <div className="grid gap-4 sm:grid-cols-2">
               <div>
-                <label htmlFor="courseCode" className="block text-sm font-medium text-slate-700">
+                <label htmlFor="courseCode" className="block text-sm font-medium text-[#CBD5D4]">
                   Course Code
                 </label>
                 <input
@@ -349,11 +399,11 @@ export function DashboardClient({ userEmail, initialCourses }: DashboardClientPr
                     setCode(e.target.value);
                   }}
                   placeholder="CS101"
-                  className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-teal-700 focus:outline-none"
+                  className="mt-1 w-full rounded-lg border border-white/15 bg-[#0B1112] px-3 py-2 text-sm text-[#F1F5F4] placeholder:text-[#6B7E7C] focus:border-[#2DD4BF] focus:outline-none"
                 />
               </div>
               <div>
-                <label htmlFor="courseName" className="block text-sm font-medium text-slate-700">
+                <label htmlFor="courseName" className="block text-sm font-medium text-[#CBD5D4]">
                   Classroom / Course Name
                 </label>
                 <input
@@ -366,14 +416,14 @@ export function DashboardClient({ userEmail, initialCourses }: DashboardClientPr
                     setName(e.target.value);
                   }}
                   placeholder="Data Structures — Section A"
-                  className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-teal-700 focus:outline-none"
+                  className="mt-1 w-full rounded-lg border border-white/15 bg-[#0B1112] px-3 py-2 text-sm text-[#F1F5F4] placeholder:text-[#6B7E7C] focus:border-[#2DD4BF] focus:outline-none"
                 />
               </div>
             </div>
 
             <div className="grid gap-4 sm:grid-cols-3">
               <div>
-                <label htmlFor="lat" className="block text-sm font-medium text-slate-700">
+                <label htmlFor="lat" className="block text-sm font-medium text-[#CBD5D4]">
                   Classroom Latitude
                 </label>
                 <input
@@ -386,12 +436,12 @@ export function DashboardClient({ userEmail, initialCourses }: DashboardClientPr
                     resetCreateCourseKey();
                     setLat(e.target.value);
                   }}
-                  placeholder="12.9716"
-                  className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-teal-700 focus:outline-none"
+                  placeholder="13.17705"
+                  className="mt-1 w-full rounded-lg border border-white/15 bg-[#0B1112] px-3 py-2 text-sm text-[#F1F5F4] placeholder:text-[#6B7E7C] focus:border-[#2DD4BF] focus:outline-none"
                 />
               </div>
               <div>
-                <label htmlFor="lng" className="block text-sm font-medium text-slate-700">
+                <label htmlFor="lng" className="block text-sm font-medium text-[#CBD5D4]">
                   Classroom Longitude
                 </label>
                 <input
@@ -404,12 +454,12 @@ export function DashboardClient({ userEmail, initialCourses }: DashboardClientPr
                     resetCreateCourseKey();
                     setLng(e.target.value);
                   }}
-                  placeholder="77.5946"
-                  className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-teal-700 focus:outline-none"
+                  placeholder="80.09769"
+                  className="mt-1 w-full rounded-lg border border-white/15 bg-[#0B1112] px-3 py-2 text-sm text-[#F1F5F4] placeholder:text-[#6B7E7C] focus:border-[#2DD4BF] focus:outline-none"
                 />
               </div>
               <div>
-                <label htmlFor="radius" className="block text-sm font-medium text-slate-700">
+                <label htmlFor="radius" className="block text-sm font-medium text-[#CBD5D4]">
                   Geofence Radius (m)
                 </label>
                 <input
@@ -423,7 +473,7 @@ export function DashboardClient({ userEmail, initialCourses }: DashboardClientPr
                     resetCreateCourseKey();
                     setRadius(e.target.value);
                   }}
-                  className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-teal-700 focus:outline-none"
+                  className="mt-1 w-full rounded-lg border border-white/15 bg-[#0B1112] px-3 py-2 text-sm text-[#F1F5F4] focus:border-[#2DD4BF] focus:outline-none"
                 />
               </div>
             </div>
@@ -432,13 +482,13 @@ export function DashboardClient({ userEmail, initialCourses }: DashboardClientPr
               <button
                 type="button"
                 onClick={useCurrentLocation}
-                className="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
+                className="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg border border-white/15 bg-[#0B1112] px-3 py-1.5 text-xs font-medium text-[#CBD5D4] transition hover:border-white/30 hover:text-[#F1F5F4]"
               >
-                <MapPin className="h-3.5 w-3.5 text-teal-700" aria-hidden="true" />
+                <MapPin className="h-3.5 w-3.5 text-[#2DD4BF]" aria-hidden="true" />
                 Use My Current Location
               </button>
 
-              <label className="inline-flex items-center gap-2 text-xs text-slate-700">
+              <label className="inline-flex items-center gap-2 text-xs text-[#CBD5D4]">
                 <input
                   type="checkbox"
                   checked={strictRoster}
@@ -446,14 +496,14 @@ export function DashboardClient({ userEmail, initialCourses }: DashboardClientPr
                     resetCreateCourseKey();
                     setStrictRoster(e.target.checked);
                   }}
-                  className="rounded border-slate-300 text-teal-700 focus:ring-teal-700"
+                  className="rounded border-white/25 bg-[#0B1112] text-[#2DD4BF] focus:ring-[#2DD4BF]"
                 />
                 Strict roster mode (only enrolled students can check in)
               </label>
             </div>
 
             {locationNote && (
-              <p className="text-xs text-amber-700" role="status">
+              <p className="text-xs text-amber-300" role="status">
                 {locationNote}
               </p>
             )}
@@ -464,10 +514,12 @@ export function DashboardClient({ userEmail, initialCourses }: DashboardClientPr
               <button
                 type="submit"
                 disabled={submitting}
-                className="inline-flex min-h-[44px] items-center gap-2 rounded-lg bg-teal-700 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-teal-800 disabled:opacity-50"
+                className="inline-flex min-h-[44px] items-center gap-2 rounded-lg bg-[#2DD4BF] px-5 py-2.5 text-sm font-bold text-[#091414] transition hover:bg-[#5EEAD4] disabled:opacity-50"
               >
                 {submitting && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
-                Save Classroom
+                <span className="tabular-nums">
+                  {submitting ? `Saving… ${(activeElapsedMs / 1000).toFixed(1)}s` : "Save Classroom"}
+                </span>
               </button>
             </div>
           </form>
@@ -475,10 +527,10 @@ export function DashboardClient({ userEmail, initialCourses }: DashboardClientPr
 
         <section className="mt-8 grid gap-4 sm:grid-cols-2">
           {courses.length === 0 ? (
-            <div className="col-span-full rounded-2xl border border-dashed border-slate-300 bg-white p-10 text-center">
-              <BookOpen className="mx-auto h-8 w-8 text-slate-400" aria-hidden="true" />
-              <p className="mt-3 text-sm font-medium text-slate-700">No classrooms yet</p>
-              <p className="mt-1 text-xs text-slate-500">
+            <div className="col-span-full rounded-2xl border border-dashed border-white/15 bg-[#111B1C] p-10 text-center">
+              <BookOpen className="mx-auto h-8 w-8 text-[#7D918F]" aria-hidden="true" />
+              <p className="mt-3 text-sm font-medium text-[#F1F5F4]">No classrooms yet</p>
+              <p className="mt-1 text-xs text-[#9FB0AE]">
                 Create your first classroom above and upload a student Excel sheet.
               </p>
             </div>
@@ -488,21 +540,21 @@ export function DashboardClient({ userEmail, initialCourses }: DashboardClientPr
               return (
                 <div
                   key={c.id}
-                  className="flex flex-col justify-between rounded-2xl border border-slate-200 bg-white p-5 shadow-sm"
+                  className="flex flex-col justify-between rounded-2xl border border-white/12 bg-[#111B1C] p-5"
                 >
                   <div>
                     <div className="flex items-center justify-between">
-                      <span className="rounded-md bg-teal-50 px-2 py-0.5 text-xs font-semibold text-teal-800">
+                      <span className="rounded-md bg-[#0F766E]/30 px-2 py-0.5 font-mono text-xs font-bold text-[#2DD4BF]">
                         {c.code}
                       </span>
-                      <span className="inline-flex items-center gap-1 text-xs text-slate-500">
+                      <span className="inline-flex items-center gap-1 text-xs tabular-nums text-[#9FB0AE]">
                         <Users className="h-3.5 w-3.5" aria-hidden="true" />
                         {count} students
                       </span>
                     </div>
-                    <h3 className="mt-2.5 text-base font-semibold text-slate-900">{c.name}</h3>
-                    <div className="mt-1 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
-                      <span>
+                    <h3 className="mt-2.5 text-base font-bold text-[#F1F5F4]">{c.name}</h3>
+                    <div className="mt-1 flex flex-wrap items-center justify-between gap-2 text-xs text-[#9FB0AE]">
+                      <span className="font-mono tabular-nums">
                         Geofence: {c.default_lat.toFixed(4)}, {c.default_lng.toFixed(4)} · {c.default_radius_m}m
                       </span>
                       <button
@@ -512,7 +564,7 @@ export function DashboardClient({ userEmail, initialCourses }: DashboardClientPr
                             ? setEditingCourseId(null)
                             : startEditingGeofence(c)
                         }
-                        className="font-medium text-teal-700 hover:underline"
+                        className="font-semibold text-[#2DD4BF] hover:underline"
                       >
                         {editingCourseId === c.id ? "Close" : "Edit Geofence"}
                       </button>
@@ -520,15 +572,15 @@ export function DashboardClient({ userEmail, initialCourses }: DashboardClientPr
                     {editingCourseId === c.id && (
                       <form
                         onSubmit={(e) => void handleSaveGeofence(e, c.id)}
-                        className="mt-3 space-y-2.5 rounded-xl border border-slate-200 bg-slate-50 p-3"
+                        className="mt-3 space-y-2.5 rounded-xl border border-white/12 bg-[#0B1112] p-3"
                       >
                         {editGeofenceError && (
-                          <p role="alert" className="text-xs text-red-600">
+                          <p role="alert" className="text-xs text-red-300">
                             {editGeofenceError}
                           </p>
                         )}
                         <div className="grid grid-cols-3 gap-2">
-                          <label className="block text-[11px] font-medium text-slate-600">
+                          <label className="block text-[11px] font-medium text-[#9FB0AE]">
                             Lat
                             <input
                               type="number"
@@ -536,10 +588,10 @@ export function DashboardClient({ userEmail, initialCourses }: DashboardClientPr
                               required
                               value={editLat}
                               onChange={(e) => setEditLat(e.target.value)}
-                              className="mt-0.5 w-full rounded-md border border-slate-300 bg-white px-2 py-1 text-xs text-slate-900"
+                              className="mt-0.5 w-full rounded-md border border-white/15 bg-[#111B1C] px-2 py-1 text-xs text-[#F1F5F4]"
                             />
                           </label>
-                          <label className="block text-[11px] font-medium text-slate-600">
+                          <label className="block text-[11px] font-medium text-[#9FB0AE]">
                             Lng
                             <input
                               type="number"
@@ -547,10 +599,10 @@ export function DashboardClient({ userEmail, initialCourses }: DashboardClientPr
                               required
                               value={editLng}
                               onChange={(e) => setEditLng(e.target.value)}
-                              className="mt-0.5 w-full rounded-md border border-slate-300 bg-white px-2 py-1 text-xs text-slate-900"
+                              className="mt-0.5 w-full rounded-md border border-white/15 bg-[#111B1C] px-2 py-1 text-xs text-[#F1F5F4]"
                             />
                           </label>
-                          <label className="block text-[11px] font-medium text-slate-600">
+                          <label className="block text-[11px] font-medium text-[#9FB0AE]">
                             Radius (m)
                             <input
                               type="number"
@@ -559,7 +611,7 @@ export function DashboardClient({ userEmail, initialCourses }: DashboardClientPr
                               required
                               value={editRadius}
                               onChange={(e) => setEditRadius(e.target.value)}
-                              className="mt-0.5 w-full rounded-md border border-slate-300 bg-white px-2 py-1 text-xs text-slate-900"
+                              className="mt-0.5 w-full rounded-md border border-white/15 bg-[#111B1C] px-2 py-1 text-xs text-[#F1F5F4]"
                             />
                           </label>
                         </div>
@@ -567,25 +619,25 @@ export function DashboardClient({ userEmail, initialCourses }: DashboardClientPr
                           <button
                             type="button"
                             onClick={useCurrentLocationForEdit}
-                            className="inline-flex items-center gap-1 rounded-md border border-slate-300 bg-white px-2.5 py-1 text-[11px] font-medium text-slate-700 hover:bg-slate-100"
+                            className="inline-flex min-h-[36px] items-center gap-1 rounded-md border border-white/15 bg-[#111B1C] px-2.5 py-1 text-[11px] font-medium text-[#CBD5D4] hover:border-white/30"
                           >
-                            <MapPin className="h-3 w-3 text-teal-700" aria-hidden="true" />
+                            <MapPin className="h-3 w-3 text-[#2DD4BF]" aria-hidden="true" />
                             Use GPS
                           </button>
                           <button
                             type="submit"
                             disabled={savingGeofence}
-                            className="inline-flex items-center gap-1 rounded-md bg-teal-700 px-3 py-1 text-[11px] font-semibold text-white hover:bg-teal-800 disabled:opacity-50"
+                            className="inline-flex min-h-[36px] items-center gap-1 rounded-md bg-[#2DD4BF] px-3 py-1 text-[11px] font-bold text-[#091414] hover:bg-[#5EEAD4] disabled:opacity-50"
                           >
-                            {savingGeofence ? "Saving..." : "Save"}
+                            {savingGeofence ? `Saving… ${(activeElapsedMs / 1000).toFixed(1)}s` : "Save"}
                           </button>
                         </div>
                       </form>
                     )}
                   </div>
-                  <div className="mt-4 border-t border-slate-100 pt-3">
+                  <div className="mt-4 border-t border-white/10 pt-3">
                     {sessionError?.courseId === c.id && (
-                      <p role="alert" className="mb-2 text-xs text-red-600">
+                      <p role="alert" className="mb-2 text-xs text-red-300">
                         {sessionError.message}
                       </p>
                     )}
@@ -594,19 +646,23 @@ export function DashboardClient({ userEmail, initialCourses }: DashboardClientPr
                         type="button"
                         onClick={() => void handleStartSession(c.id)}
                         disabled={startingCourseId !== null}
-                        className="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg bg-teal-700 px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-teal-800 disabled:opacity-50"
+                        className="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg bg-[#0F766E] px-3.5 py-2 text-xs font-bold text-white transition hover:bg-[#14B8A6] hover:text-[#091414] disabled:opacity-50"
                       >
                         {startingCourseId === c.id ? (
                           <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
                         ) : (
                           <Play className="h-3.5 w-3.5" aria-hidden="true" />
                         )}
-                        Start Live Session
+                        <span className="tabular-nums">
+                          {startingCourseId === c.id
+                            ? `Starting… ${(activeElapsedMs / 1000).toFixed(1)}s`
+                            : "Start Live Session"}
+                        </span>
                       </button>
 
                       <Link
                         href={`/dashboard/courses/${c.id}`}
-                        className="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg border border-slate-200 px-3 py-2 text-xs font-medium text-slate-700 transition hover:bg-slate-50"
+                        className="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg border border-white/15 bg-[#0B1112] px-3 py-2 text-xs font-medium text-[#CBD5D4] transition hover:border-white/30 hover:text-[#F1F5F4]"
                       >
                         <History className="h-3.5 w-3.5" aria-hidden="true" />
                         Sessions

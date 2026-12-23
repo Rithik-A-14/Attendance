@@ -31,6 +31,7 @@ import {
   X,
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
+import { CommandMenu, type CommandAction } from "./command-menu";
 
 export type RosterStatus = "present" | "absent" | "excused" | "rejected";
 export type OverrideStatus = "present" | "excused" | "rejected";
@@ -89,10 +90,10 @@ interface SessionDetailClientProps {
 }
 
 const STATUS_BADGE: Record<RosterStatus, string> = {
-  present: "bg-emerald-50 text-emerald-800 border-emerald-200",
-  absent: "bg-slate-100 text-slate-700 border-slate-200",
-  excused: "bg-sky-50 text-sky-800 border-sky-200",
-  rejected: "bg-red-50 text-red-700 border-red-200",
+  present: "bg-emerald-500/15 text-emerald-300 border-emerald-400/30",
+  absent: "bg-white/10 text-[#CBD5D4] border-white/15",
+  excused: "bg-sky-500/15 text-sky-300 border-sky-400/30",
+  rejected: "bg-red-500/15 text-red-300 border-red-400/30",
 };
 
 const STATUS_LABEL: Record<RosterStatus, string> = {
@@ -180,6 +181,7 @@ export function SessionDetailClient({
   const [pendingClose, setPendingClose] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [toast, setToast] = useState<ToastState | null>(null);
+  const [lastTimingNote, setLastTimingNote] = useState<string | null>(null);
 
   const [optimisticRoster, addOptimisticOverride] = useOptimistic(
     roster,
@@ -270,11 +272,13 @@ export function SessionDetailClient({
     inFlightRefreshRef.current = true;
     if (showSpinner) setRefreshing(true);
 
+    const reqStart = performance.now();
     try {
       const res = await fetch(`/api/sessions/${initialSession.id}/attendance`, {
         cache: "no-store",
       });
       const data = await res.json();
+      const durationMs = Math.round(performance.now() - reqStart);
       if (!res.ok) {
         throw new Error(data.error ?? "Failed to refresh attendance");
       }
@@ -283,6 +287,7 @@ export function SessionDetailClient({
         setRoster(data.roster);
         setCounts(data.counts ?? computeCounts(data.roster));
       }
+      setLastTimingNote(`Synced in ${durationMs}ms`);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to refresh attendance");
     } finally {
@@ -552,44 +557,63 @@ export function SessionDetailClient({
     { key: "rejected", label: "Rejected", count: optimisticCounts.rejected },
   ];
 
+  const commandActions = useMemo<CommandAction[]>(
+    () => [
+      {
+        id: "refresh-roster",
+        label: "Refresh Attendance Roster",
+        keywords: ["sync", "reload"],
+        onSelect: () => void refreshAttendance(true),
+      },
+      {
+        id: "open-projector",
+        label: "Open Projector QR",
+        keywords: ["qr", "projector"],
+        onSelect: () => router.push(`/dashboard/sessions/${session.id}/projector`),
+      },
+    ],
+    [refreshAttendance, router, session.id]
+  );
+
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900">
-      <header className="border-b border-slate-200 bg-white">
+    <div className="min-h-screen bg-[#0B1112] text-[#F1F5F4]">
+      <header className="border-b border-white/10 bg-[#111B1C]">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-6 py-4">
           <div className="flex flex-wrap items-center gap-3 text-sm">
             <Link
               href="/dashboard"
-              className="inline-flex items-center gap-1.5 font-medium text-slate-600 transition hover:text-slate-900"
+              className="inline-flex items-center gap-1.5 font-medium text-[#9FB0AE] transition hover:text-[#F1F5F4]"
             >
               <ArrowLeft className="h-4 w-4" aria-hidden="true" />
               Dashboard
             </Link>
             {course && (
               <>
-                <span className="text-slate-300">/</span>
+                <span className="text-white/25">/</span>
                 <Link
                   href={`/dashboard/courses/${course.id}`}
-                  className="font-medium text-slate-600 transition hover:text-slate-900"
+                  className="font-medium text-[#9FB0AE] transition hover:text-[#F1F5F4]"
                 >
                   {course.code}
                 </Link>
               </>
             )}
-            <span className="text-slate-300">/</span>
-            <span className="font-semibold text-slate-900">Live Attendance Roster</span>
+            <span className="text-white/25">/</span>
+            <span className="font-semibold text-[#F1F5F4]">Live Attendance Roster</span>
           </div>
 
           <div className="flex flex-wrap items-center gap-2.5">
+            <CommandMenu actions={commandActions} />
             <span
               className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium ${
                 realtimeLive
-                  ? "border-emerald-200 bg-emerald-50 text-emerald-800"
-                  : "border-slate-200 bg-slate-100 text-slate-600"
+                  ? "border-emerald-400/30 bg-emerald-500/15 text-emerald-300"
+                  : "border-white/15 bg-[#0B1112] text-[#9FB0AE]"
               }`}
             >
               <span
                 className={`h-2 w-2 rounded-full ${
-                  realtimeLive ? "bg-emerald-500 animate-pulse" : "bg-slate-400"
+                  realtimeLive ? "bg-emerald-400 animate-pulse" : "bg-[#7D918F]"
                 }`}
               />
               {realtimeLive ? "Realtime Live" : "Connecting Realtime"}
@@ -599,7 +623,7 @@ export function SessionDetailClient({
               type="button"
               onClick={() => void refreshAttendance(true)}
               disabled={refreshing}
-              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 transition hover:bg-slate-50 disabled:opacity-50 sm:min-h-0"
+              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg border border-white/15 bg-[#0B1112] px-3 py-1.5 text-xs font-medium text-[#CBD5D4] transition hover:border-white/30 hover:text-[#F1F5F4] disabled:opacity-50 sm:min-h-0"
             >
               <RefreshCw
                 className={`h-3.5 w-3.5 ${refreshing ? "animate-spin" : ""}`}
@@ -611,15 +635,15 @@ export function SessionDetailClient({
             <a
               href={`/api/sessions/${session.id}/export`}
               download
-              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-800 transition hover:bg-slate-50 sm:min-h-0"
+              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg border border-white/15 bg-[#0B1112] px-3 py-1.5 text-xs font-semibold text-[#F1F5F4] transition hover:border-white/30 sm:min-h-0"
             >
-              <Download className="h-3.5 w-3.5 text-teal-700" aria-hidden="true" />
+              <Download className="h-3.5 w-3.5 text-[#2DD4BF]" aria-hidden="true" />
               Download CSV
             </a>
 
             <Link
               href={`/dashboard/sessions/${session.id}/projector`}
-              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg bg-teal-700 px-3.5 py-1.5 text-xs font-semibold text-white transition hover:bg-teal-800 sm:min-h-0"
+              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg bg-[#2DD4BF] px-3.5 py-1.5 text-xs font-bold text-[#091414] transition hover:bg-[#5EEAD4] sm:min-h-0"
             >
               <Monitor className="h-3.5 w-3.5" aria-hidden="true" />
               Projector QR
@@ -630,37 +654,42 @@ export function SessionDetailClient({
 
       <main className="mx-auto max-w-6xl space-y-6 px-6 py-8">
         {/* Session metadata header */}
-        <section className="flex flex-wrap items-start justify-between gap-4 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+        <section className="flex flex-wrap items-start justify-between gap-4 rounded-2xl border border-white/12 bg-[#111B1C] p-6">
           <div>
             <div className="flex flex-wrap items-center gap-2.5">
               {course && (
-                <span className="rounded-md bg-teal-50 px-2.5 py-0.5 text-xs font-semibold text-teal-800">
+                <span className="rounded-md bg-[#0F766E]/30 px-2.5 py-0.5 font-mono text-xs font-bold text-[#2DD4BF]">
                   {course.code}
                 </span>
               )}
               <span
                 className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${
                   session.status === "active"
-                    ? "bg-emerald-100 text-emerald-800"
-                    : "bg-slate-200 text-slate-700"
+                    ? "bg-emerald-500/15 text-emerald-300"
+                    : "bg-white/10 text-[#CBD5D4]"
                 }`}
               >
                 {session.status === "active" ? "Active Session" : "Closed"}
               </span>
               {course?.strict_roster && (
-                <span className="rounded-full bg-amber-50 px-2.5 py-0.5 text-xs font-medium text-amber-800">
+                <span className="rounded-full bg-amber-500/15 px-2.5 py-0.5 text-xs font-medium text-amber-300">
                   Strict Roster
                 </span>
               )}
+              {lastTimingNote && (
+                <span className="font-mono text-xs tabular-nums text-[#2DD4BF]">
+                  {lastTimingNote}
+                </span>
+              )}
             </div>
-            <h1 className="mt-2 text-2xl font-bold tracking-tight text-slate-900">
+            <h1 className="mt-2 text-2xl font-bold tracking-tight text-[#F1F5F4]">
               {course?.name ?? "Class Session"}
             </h1>
-            <p className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs tabular-nums text-slate-500">
+            <p className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs tabular-nums text-[#9FB0AE]">
               <span>Started: {formatDateTime(session.started_at)}</span>
               {session.ended_at && <span>Ended: {formatDateTime(session.ended_at)}</span>}
               <span className="inline-flex items-center gap-1">
-                <MapPin className="h-3.5 w-3.5" aria-hidden="true" />
+                <MapPin className="h-3.5 w-3.5 text-[#2DD4BF]" aria-hidden="true" />
                 {session.lat.toFixed(4)}, {session.lng.toFixed(4)} · {session.radius_m}m radius
               </span>
               <span>Static session QR</span>
@@ -672,7 +701,7 @@ export function SessionDetailClient({
               type="button"
               onClick={handleCloseSession}
               disabled={closingSession || pendingClose}
-              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg border border-red-200 bg-red-50 px-3.5 py-2 text-xs font-semibold text-red-700 transition hover:bg-red-100 disabled:opacity-50 sm:min-h-0"
+              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg border border-red-400/40 bg-red-950/40 px-3.5 py-2 text-xs font-semibold text-red-200 transition hover:bg-red-950/70 disabled:opacity-50 sm:min-h-0"
             >
               {(closingSession || pendingClose) && (
                 <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
@@ -685,7 +714,7 @@ export function SessionDetailClient({
         {error && (
           <div
             role="alert"
-            className="flex items-center justify-between rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700"
+            className="flex items-center justify-between rounded-xl border border-red-400/40 bg-red-950/40 px-4 py-3 text-sm text-red-200"
           >
             <span>{error}</span>
             <button
@@ -704,16 +733,16 @@ export function SessionDetailClient({
           <button
             type="button"
             onClick={() => runViewTransition(() => setFilter("present"))}
-            className="rounded-2xl border border-emerald-200 bg-white p-4 text-left shadow-sm transition hover:border-emerald-300"
+            className="rounded-2xl border border-emerald-400/30 bg-[#111B1C] p-4 text-left transition hover:border-emerald-400/60"
           >
-            <div className="flex items-center justify-between text-xs font-medium text-emerald-700">
+            <div className="flex items-center justify-between text-xs font-medium text-emerald-300">
               <span>Present</span>
               <UserCheck className="h-4 w-4" aria-hidden="true" />
             </div>
-            <p className="mt-2 text-3xl font-bold tabular-nums text-slate-900">
+            <p className="mt-2 text-3xl font-bold tabular-nums text-[#F1F5F4]">
               {optimisticCounts.present}
             </p>
-            <p className="mt-1 text-xs tabular-nums text-slate-500">
+            <p className="mt-1 text-xs tabular-nums text-[#9FB0AE]">
               {optimisticCounts.total > 0
                 ? `${Math.round((optimisticCounts.present / optimisticCounts.total) * 100)}% of ${optimisticCounts.total}`
                 : "0 students"}
@@ -723,56 +752,56 @@ export function SessionDetailClient({
           <button
             type="button"
             onClick={() => runViewTransition(() => setFilter("absent"))}
-            className="rounded-2xl border border-slate-200 bg-white p-4 text-left shadow-sm transition hover:border-slate-300"
+            className="rounded-2xl border border-white/12 bg-[#111B1C] p-4 text-left transition hover:border-white/30"
           >
-            <div className="flex items-center justify-between text-xs font-medium text-slate-600">
+            <div className="flex items-center justify-between text-xs font-medium text-[#CBD5D4]">
               <span>Absent</span>
               <UserMinus className="h-4 w-4" aria-hidden="true" />
             </div>
-            <p className="mt-2 text-3xl font-bold tabular-nums text-slate-900">
+            <p className="mt-2 text-3xl font-bold tabular-nums text-[#F1F5F4]">
               {optimisticCounts.absent}
             </p>
-            <p className="mt-1 text-xs text-slate-500">Enrolled without check-in</p>
+            <p className="mt-1 text-xs text-[#9FB0AE]">Enrolled without check-in</p>
           </button>
 
           <button
             type="button"
             onClick={() => runViewTransition(() => setFilter("excused"))}
-            className="rounded-2xl border border-sky-200 bg-white p-4 text-left shadow-sm transition hover:border-sky-300"
+            className="rounded-2xl border border-sky-400/30 bg-[#111B1C] p-4 text-left transition hover:border-sky-400/60"
           >
-            <div className="flex items-center justify-between text-xs font-medium text-sky-700">
+            <div className="flex items-center justify-between text-xs font-medium text-sky-300">
               <span>Excused</span>
               <Users className="h-4 w-4" aria-hidden="true" />
             </div>
-            <p className="mt-2 text-3xl font-bold tabular-nums text-slate-900">
+            <p className="mt-2 text-3xl font-bold tabular-nums text-[#F1F5F4]">
               {optimisticCounts.excused}
             </p>
-            <p className="mt-1 text-xs text-slate-500">Teacher excused</p>
+            <p className="mt-1 text-xs text-[#9FB0AE]">Teacher excused</p>
           </button>
 
           <button
             type="button"
             onClick={() => runViewTransition(() => setFilter("rejected"))}
-            className="rounded-2xl border border-red-200 bg-white p-4 text-left shadow-sm transition hover:border-red-300"
+            className="rounded-2xl border border-red-400/30 bg-[#111B1C] p-4 text-left transition hover:border-red-400/60"
           >
-            <div className="flex items-center justify-between text-xs font-medium text-red-700">
+            <div className="flex items-center justify-between text-xs font-medium text-red-300">
               <span>Rejected</span>
               <UserX className="h-4 w-4" aria-hidden="true" />
             </div>
-            <p className="mt-2 text-3xl font-bold tabular-nums text-slate-900">
+            <p className="mt-2 text-3xl font-bold tabular-nums text-[#F1F5F4]">
               {optimisticCounts.rejected}
             </p>
-            <p className="mt-1 text-xs text-slate-500">Flagged or denied</p>
+            <p className="mt-1 text-xs text-[#9FB0AE]">Flagged or denied</p>
           </button>
         </section>
 
         {/* Manual Override / Add Student Form */}
-        <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+        <section className="rounded-2xl border border-white/12 bg-[#111B1C] p-5">
           <div className="flex items-center gap-2">
-            <Plus className="h-4 w-4 text-teal-700" aria-hidden="true" />
-            <h2 className="text-sm font-semibold text-slate-900">Add or Override Student Manually</h2>
+            <Plus className="h-4 w-4 text-[#2DD4BF]" aria-hidden="true" />
+            <h2 className="text-sm font-bold text-[#F1F5F4]">Add or Override Student Manually</h2>
           </div>
-          <p className="mt-0.5 text-xs text-slate-500">
+          <p className="mt-0.5 text-xs text-[#9FB0AE]">
             Use this for students with dead batteries, GPS drift, or walk-in additions.
           </p>
 
@@ -781,7 +810,7 @@ export function SessionDetailClient({
             className="mt-4 grid gap-3 sm:grid-cols-5 sm:items-end"
           >
             <div>
-              <label htmlFor="manualRollNo" className="block text-xs font-medium text-slate-700">
+              <label htmlFor="manualRollNo" className="block text-xs font-medium text-[#CBD5D4]">
                 Roll No *
               </label>
               <input
@@ -791,12 +820,12 @@ export function SessionDetailClient({
                 value={manualRollNo}
                 onChange={(e) => setManualRollNo(e.target.value)}
                 placeholder="CS2401"
-                className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-teal-700 focus:outline-none"
+                className="mt-1 w-full rounded-lg border border-white/15 bg-[#0B1112] px-3 py-2 text-sm text-[#F1F5F4] placeholder:text-[#6B7E7C] focus:border-[#2DD4BF] focus:outline-none"
               />
             </div>
 
             <div>
-              <label htmlFor="manualEmail" className="block text-xs font-medium text-slate-700">
+              <label htmlFor="manualEmail" className="block text-xs font-medium text-[#CBD5D4]">
                 College Email (optional)
               </label>
               <input
@@ -804,13 +833,13 @@ export function SessionDetailClient({
                 type="email"
                 value={manualEmail}
                 onChange={(e) => setManualEmail(e.target.value)}
-                placeholder="student@college.edu"
-                className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-teal-700 focus:outline-none"
+                placeholder="student@veltech.edu.in"
+                className="mt-1 w-full rounded-lg border border-white/15 bg-[#0B1112] px-3 py-2 text-sm text-[#F1F5F4] placeholder:text-[#6B7E7C] focus:border-[#2DD4BF] focus:outline-none"
               />
             </div>
 
             <div>
-              <label htmlFor="manualPhone" className="block text-xs font-medium text-slate-700">
+              <label htmlFor="manualPhone" className="block text-xs font-medium text-[#CBD5D4]">
                 Phone (optional)
               </label>
               <input
@@ -819,19 +848,19 @@ export function SessionDetailClient({
                 value={manualPhone}
                 onChange={(e) => setManualPhone(e.target.value)}
                 placeholder="9876543210"
-                className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-teal-700 focus:outline-none"
+                className="mt-1 w-full rounded-lg border border-white/15 bg-[#0B1112] px-3 py-2 text-sm text-[#F1F5F4] placeholder:text-[#6B7E7C] focus:border-[#2DD4BF] focus:outline-none"
               />
             </div>
 
             <div>
-              <label htmlFor="manualStatus" className="block text-xs font-medium text-slate-700">
+              <label htmlFor="manualStatus" className="block text-xs font-medium text-[#CBD5D4]">
                 Status
               </label>
               <select
                 id="manualStatus"
                 value={manualStatus}
                 onChange={(e) => setManualStatus(e.target.value as OverrideStatus)}
-                className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:border-teal-700 focus:outline-none"
+                className="mt-1 w-full rounded-lg border border-white/15 bg-[#0B1112] px-3 py-2 text-sm text-[#F1F5F4] focus:border-[#2DD4BF] focus:outline-none"
               >
                 <option value="present">Present</option>
                 <option value="excused">Excused</option>
@@ -842,7 +871,7 @@ export function SessionDetailClient({
             <button
               type="submit"
               disabled={addingStudent}
-              className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-lg bg-teal-700 px-4 text-sm font-semibold text-white transition hover:bg-teal-800 disabled:opacity-50 sm:h-[38px] sm:min-h-0"
+              className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-lg bg-[#2DD4BF] px-4 text-sm font-bold text-[#091414] transition hover:bg-[#5EEAD4] disabled:opacity-50 sm:h-[38px] sm:min-h-0"
             >
               {addingStudent ? (
                 <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
@@ -855,8 +884,8 @@ export function SessionDetailClient({
         </section>
 
         {/* Filter Tabs + Search + Table */}
-        <section className="rounded-2xl border border-slate-200 bg-white shadow-sm">
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 px-5 py-4">
+        <section className="rounded-2xl border border-white/12 bg-[#111B1C]">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 px-5 py-4">
             <div role="tablist" aria-label="Filter by status" className="flex flex-wrap gap-1.5">
               {tabs.map((tab) => {
                 const active = filter === tab.key;
@@ -869,14 +898,14 @@ export function SessionDetailClient({
                     onClick={() => runViewTransition(() => setFilter(tab.key))}
                     className={`inline-flex min-h-[44px] items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition sm:min-h-0 ${
                       active
-                        ? "bg-teal-700 text-white"
-                        : "bg-slate-100 text-slate-700 hover:bg-slate-200"
+                        ? "bg-[#2DD4BF] text-[#091414]"
+                        : "bg-[#0B1112] text-[#CBD5D4] hover:bg-white/10"
                     }`}
                   >
                     <span>{tab.label}</span>
                     <span
                       className={`rounded-full px-1.5 py-0.5 text-[11px] tabular-nums ${
-                        active ? "bg-teal-800 text-teal-50" : "bg-white text-slate-600"
+                        active ? "bg-[#091414]/20 text-[#091414]" : "bg-white/10 text-[#CBD5D4]"
                       }`}
                     >
                       {tab.count}
@@ -888,7 +917,7 @@ export function SessionDetailClient({
 
             <div className="relative w-full sm:w-64">
               <Search
-                className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400"
+                className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#7D918F]"
                 aria-hidden="true"
               />
               <input
@@ -897,7 +926,7 @@ export function SessionDetailClient({
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder="Search roll no, name, email..."
                 aria-label="Search students"
-                className="w-full rounded-lg border border-slate-300 py-1.5 pl-9 pr-3 text-xs focus:border-teal-700 focus:outline-none"
+                className="w-full rounded-lg border border-white/15 bg-[#0B1112] py-1.5 pl-9 pr-3 text-xs text-[#F1F5F4] placeholder:text-[#6B7E7C] focus:border-[#2DD4BF] focus:outline-none"
               />
             </div>
           </div>
@@ -905,7 +934,7 @@ export function SessionDetailClient({
           <div className="overflow-x-auto">
             <table className="w-full border-collapse text-left text-sm">
               <thead>
-                <tr className="border-b border-slate-200 bg-slate-50/70 text-xs font-semibold uppercase tracking-wide text-slate-500">
+                <tr className="border-b border-white/10 bg-[#0B1112] text-xs font-semibold uppercase tracking-wide text-[#9FB0AE]">
                   <th scope="col" className="px-4 py-3">
                     Student
                   </th>
@@ -926,10 +955,10 @@ export function SessionDetailClient({
                   </th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
+              <tbody className="divide-y divide-white/5">
                 {filteredRoster.length === 0 ? (
                   <tr>
-                    <td colSpan={6} className="px-4 py-10 text-center text-sm text-slate-500">
+                    <td colSpan={6} className="px-4 py-10 text-center text-sm text-[#9FB0AE]">
                       {optimisticRoster.length === 0
                         ? "No enrolled students or check-ins yet for this session."
                         : "No students match the selected filter."}
@@ -940,26 +969,26 @@ export function SessionDetailClient({
                     const rowKey = getRowKey(entry);
                     const isUpdating = updatingKey === rowKey;
                     return (
-                      <tr key={rowKey} className="hover:bg-slate-50/70">
+                      <tr key={rowKey} className="hover:bg-white/[0.02]">
                         <td className="px-4 py-3 align-middle">
                           <div className="flex flex-wrap items-center gap-1.5">
-                            <span className="font-mono text-xs font-semibold text-slate-900">
+                            <span className="font-mono text-xs font-semibold text-[#F1F5F4]">
                               {entry.roll_no}
                             </span>
                             {!entry.in_roster && (
-                              <span className="rounded bg-amber-50 px-1.5 py-0.5 text-[10px] font-medium text-amber-800">
+                              <span className="rounded bg-amber-500/15 px-1.5 py-0.5 text-[10px] font-medium text-amber-300">
                                 Walk-in
                               </span>
                             )}
                           </div>
                           {entry.full_name && (
-                            <p className="mt-0.5 text-xs text-slate-600">{entry.full_name}</p>
+                            <p className="mt-0.5 text-xs text-[#9FB0AE]">{entry.full_name}</p>
                           )}
                         </td>
 
-                        <td className="px-4 py-3 align-middle text-xs text-slate-600">
+                        <td className="px-4 py-3 align-middle text-xs text-[#CBD5D4]">
                           <p className="truncate max-w-[220px]">{entry.college_email ?? "--"}</p>
-                          <p className="mt-0.5 text-slate-500">{entry.phone ?? "--"}</p>
+                          <p className="mt-0.5 text-[#9FB0AE]">{entry.phone ?? "--"}</p>
                         </td>
 
                         <td className="px-4 py-3 align-middle">
@@ -972,16 +1001,16 @@ export function SessionDetailClient({
                               {STATUS_LABEL[entry.status]}
                             </span>
                             {entry.source && (
-                              <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-medium uppercase text-slate-600">
+                              <span className="rounded bg-white/10 px-1.5 py-0.5 text-[10px] font-medium uppercase text-[#CBD5D4]">
                                 {entry.source}
                               </span>
                             )}
                           </div>
                         </td>
 
-                        <td className="px-4 py-3 align-middle text-xs tabular-nums text-slate-600">
+                        <td className="px-4 py-3 align-middle text-xs tabular-nums text-[#CBD5D4]">
                           <p>{formatTimestamp(entry.checked_in_at)}</p>
-                          <p className="mt-0.5 text-slate-500">
+                          <p className="mt-0.5 text-[#9FB0AE]">
                             {entry.distance_m !== null && entry.distance_m !== undefined
                               ? `${Math.round(entry.distance_m)}m from room`
                               : "--"}
@@ -993,7 +1022,7 @@ export function SessionDetailClient({
                             <button
                               type="button"
                               onClick={() => openSelfieModal(rowKey)}
-                              className="group relative inline-flex items-center overflow-hidden rounded-lg border border-slate-200 bg-slate-100 focus-visible:outline-2 focus-visible:outline-teal-700"
+                              className="group relative inline-flex items-center overflow-hidden rounded-lg border border-white/15 bg-[#0B1112] focus-visible:outline-2 focus-visible:outline-[#2DD4BF]"
                               aria-label={`View selfie for ${entry.roll_no}`}
                             >
                               {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -1006,13 +1035,13 @@ export function SessionDetailClient({
                           ) : entry.selfie_path ? (
                             <span
                               title="Selfie stored in private bucket; signed preview unavailable without service role key."
-                              className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-slate-50 px-2 py-1 text-[11px] text-slate-500"
+                              className="inline-flex items-center gap-1 rounded-md border border-white/15 bg-[#0B1112] px-2 py-1 text-[11px] text-[#9FB0AE]"
                             >
                               <ShieldAlert className="h-3.5 w-3.5" aria-hidden="true" />
                               Stored
                             </span>
                           ) : (
-                            <span className="inline-flex items-center gap-1 text-xs text-slate-400">
+                            <span className="inline-flex items-center gap-1 text-xs text-[#6B7E7C]">
                               <Camera className="h-3.5 w-3.5" aria-hidden="true" />
                               --
                             </span>
@@ -1025,14 +1054,14 @@ export function SessionDetailClient({
                               const isCurrent = entry.status === targetStatus;
                               const styleMap: Record<OverrideStatus, string> = {
                                 present: isCurrent
-                                  ? "bg-emerald-700 text-white border-emerald-700"
-                                  : "bg-white text-emerald-700 border-emerald-200 hover:bg-emerald-50",
+                                  ? "bg-emerald-500 text-[#091414] border-emerald-500"
+                                  : "bg-[#0B1112] text-emerald-300 border-emerald-400/30 hover:bg-emerald-500/15",
                                 excused: isCurrent
-                                  ? "bg-sky-700 text-white border-sky-700"
-                                  : "bg-white text-sky-700 border-sky-200 hover:bg-sky-50",
+                                  ? "bg-sky-500 text-[#091414] border-sky-500"
+                                  : "bg-[#0B1112] text-sky-300 border-sky-400/30 hover:bg-sky-500/15",
                                 rejected: isCurrent
-                                  ? "bg-red-700 text-white border-red-700"
-                                  : "bg-white text-red-700 border-red-200 hover:bg-red-50",
+                                  ? "bg-red-500 text-white border-red-500"
+                                  : "bg-[#0B1112] text-red-300 border-red-400/30 hover:bg-red-500/15",
                               };
                               return (
                                 <button
