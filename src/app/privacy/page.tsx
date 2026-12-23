@@ -12,7 +12,7 @@ export default function PrivacyPage() {
   return (
     <main className="min-h-screen flex flex-col justify-between bg-slate-50 text-slate-900">
       <header className="border-b border-slate-200 bg-white">
-        <div className="mx-auto flex max-w-4xl items-center justify-between px-6 py-4">
+        <div className="flex w-full items-center justify-between px-6 py-4 lg:px-10">
           <Link
             href="/"
             className="flex items-center gap-2 font-semibold tracking-tight text-slate-900"
@@ -30,7 +30,7 @@ export default function PrivacyPage() {
         </div>
       </header>
 
-      <article className="mx-auto w-full max-w-4xl px-6 py-12 space-y-8">
+      <article className="w-full px-6 py-12 space-y-8 lg:px-10">
         <div>
           <div className="inline-flex items-center gap-2 rounded-full bg-teal-50 px-3 py-1 text-xs font-semibold text-teal-800">
             <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />

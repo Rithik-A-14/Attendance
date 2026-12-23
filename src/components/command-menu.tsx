@@ -204,18 +204,18 @@ export function CommandMenu({ actions = [], triggerClassName = "" }: CommandMenu
         aria-haspopup="dialog"
         aria-expanded={open}
         aria-label="Open command menu"
-        className={`inline-flex min-h-[44px] items-center gap-2 rounded-lg border border-white/15 bg-[#0B1112] px-3 py-2 text-xs font-medium text-[#CBD5D4] transition hover:border-white/30 hover:text-[#F1F5F4] ${triggerClassName}`}
+        className={`inline-flex min-h-[44px] items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-700 transition hover:border-slate-300 hover:bg-slate-50 ${triggerClassName}`}
       >
-        <Command className="h-3.5 w-3.5 text-[#2DD4BF]" aria-hidden="true" />
+        <Command className="h-3.5 w-3.5 text-teal-700" aria-hidden="true" />
         <span className="hidden sm:inline">Command</span>
-        <kbd className="rounded border border-white/15 bg-[#111B1C] px-1.5 py-0.5 font-sans text-[11px] font-medium text-[#9FB0AE]">
+        <kbd className="rounded border border-slate-200 bg-slate-100 px-1.5 py-0.5 font-sans text-[11px] font-medium text-slate-500">
           {shortcutBadge}
         </kbd>
       </button>
 
       {open && (
         <div
-          className="fixed inset-0 z-50 flex items-start justify-center bg-black/65 px-4 pt-20 backdrop-blur-[2px]"
+          className="fixed inset-0 z-50 flex items-start justify-center bg-slate-950/40 px-4 pt-20 backdrop-blur-[2px]"
           onClick={closeMenu}
         >
           <div
@@ -224,10 +224,10 @@ export function CommandMenu({ actions = [], triggerClassName = "" }: CommandMenu
             aria-label="Command menu"
             onClick={(e) => e.stopPropagation()}
             onKeyDown={handlePaletteKeyDown}
-            className="w-full max-w-lg overflow-hidden rounded-2xl border border-white/15 bg-[#111B1C] text-[#F1F5F4] shadow-2xl"
+            className="w-full max-w-lg overflow-hidden rounded-2xl border border-slate-200 bg-white text-slate-900 shadow-2xl"
           >
-            <div className="flex items-center gap-2.5 border-b border-white/10 px-4 py-3">
-              <Search className="h-4 w-4 shrink-0 text-[#9FB0AE]" aria-hidden="true" />
+            <div className="flex items-center gap-2.5 border-b border-slate-200 px-4 py-3">
+              <Search className="h-4 w-4 shrink-0 text-slate-400" aria-hidden="true" />
               <input
                 ref={inputRef}
                 type="text"
@@ -240,13 +240,13 @@ export function CommandMenu({ actions = [], triggerClassName = "" }: CommandMenu
                     ? `cmd-item-${filteredItems[activeIndex].id}`
                     : undefined
                 }
-                className="w-full bg-transparent text-sm text-[#F1F5F4] placeholder:text-[#7D918F] focus:outline-none"
+                className="w-full bg-transparent text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none"
               />
               <button
                 type="button"
                 onClick={closeMenu}
                 aria-label="Close command menu"
-                className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg text-[#9FB0AE] transition hover:bg-white/10 hover:text-[#F1F5F4]"
+                className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg text-slate-500 transition hover:bg-slate-100 hover:text-slate-900"
               >
                 <X className="h-4 w-4" aria-hidden="true" />
               </button>
@@ -258,14 +258,14 @@ export function CommandMenu({ actions = [], triggerClassName = "" }: CommandMenu
               className="max-h-80 overflow-y-auto p-2"
             >
               {filteredItems.length === 0 ? (
-                <p className="px-3 py-6 text-center text-sm text-[#9FB0AE]">
+                <p className="px-3 py-6 text-center text-sm text-slate-500">
                   No matching commands found.
                 </p>
               ) : (
                 <>
                   {actionItems.length > 0 && (
                     <div className="mb-1">
-                      <p className="px-3 py-1.5 text-[11px] font-semibold uppercase tracking-wider text-[#7D918F]">
+                      <p className="px-3 py-1.5 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
                         Actions
                       </p>
                       {actionItems.map((item) => {
@@ -282,21 +282,21 @@ export function CommandMenu({ actions = [], triggerClassName = "" }: CommandMenu
                             onClick={() => executeItem(item)}
                             className={`flex min-h-[44px] w-full items-center justify-between rounded-lg px-3 py-2 text-left text-sm transition ${
                               isActive
-                                ? "bg-[#0F766E]/30 font-medium text-[#2DD4BF]"
-                                : "text-[#CBD5D4] hover:bg-white/5"
+                                ? "bg-teal-50 font-medium text-teal-800"
+                                : "text-slate-700 hover:bg-slate-50"
                             }`}
                           >
                             <span className="flex items-center gap-2">
                               <ArrowRight
                                 className={`h-3.5 w-3.5 ${
-                                  isActive ? "text-[#2DD4BF]" : "text-[#7D918F]"
+                                  isActive ? "text-teal-700" : "text-slate-400"
                                 }`}
                                 aria-hidden="true"
                               />
                               {item.label}
                             </span>
                             {item.shortcut && (
-                              <span className="text-xs text-[#7D918F]">{item.shortcut}</span>
+                              <span className="text-xs text-slate-400">{item.shortcut}</span>
                             )}
                           </button>
                         );
@@ -306,7 +306,7 @@ export function CommandMenu({ actions = [], triggerClassName = "" }: CommandMenu
 
                   {navItems.length > 0 && (
                     <div>
-                      <p className="px-3 py-1.5 text-[11px] font-semibold uppercase tracking-wider text-[#7D918F]">
+                      <p className="px-3 py-1.5 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
                         Navigation
                       </p>
                       {navItems.map((item) => {
@@ -323,21 +323,21 @@ export function CommandMenu({ actions = [], triggerClassName = "" }: CommandMenu
                             onClick={() => executeItem(item)}
                             className={`flex min-h-[44px] w-full items-center justify-between rounded-lg px-3 py-2 text-left text-sm transition ${
                               isActive
-                                ? "bg-[#0F766E]/30 font-medium text-[#2DD4BF]"
-                                : "text-[#CBD5D4] hover:bg-white/5"
+                                ? "bg-teal-50 font-medium text-teal-800"
+                                : "text-slate-700 hover:bg-slate-50"
                             }`}
                           >
                             <span className="flex items-center gap-2">
                               <ArrowRight
                                 className={`h-3.5 w-3.5 ${
-                                  isActive ? "text-[#2DD4BF]" : "text-[#7D918F]"
+                                  isActive ? "text-teal-700" : "text-slate-400"
                                 }`}
                                 aria-hidden="true"
                               />
                               {item.label}
                             </span>
                             {item.shortcut && (
-                              <span className="font-mono text-xs text-[#7D918F]">
+                              <span className="font-mono text-xs text-slate-400">
                                 {item.shortcut}
                               </span>
                             )}
@@ -350,29 +350,29 @@ export function CommandMenu({ actions = [], triggerClassName = "" }: CommandMenu
               )}
             </div>
 
-            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-white/10 bg-[#0B1112] px-4 py-2 text-[11px] text-[#9FB0AE]">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-200 bg-slate-50 px-4 py-2 text-[11px] text-slate-500">
               <div className="flex items-center gap-3">
                 <span>
-                  <kbd className="rounded border border-white/15 bg-[#111B1C] px-1 py-0.5 font-sans">
+                  <kbd className="rounded border border-slate-200 bg-white px-1 py-0.5 font-sans">
                     ↑↓
                   </kbd>{" "}
                   Navigate
                 </span>
                 <span>
-                  <kbd className="rounded border border-white/15 bg-[#111B1C] px-1 py-0.5 font-sans">
+                  <kbd className="rounded border border-slate-200 bg-white px-1 py-0.5 font-sans">
                     ↵
                   </kbd>{" "}
                   Select
                 </span>
                 <span>
-                  <kbd className="rounded border border-white/15 bg-[#111B1C] px-1 py-0.5 font-sans">
+                  <kbd className="rounded border border-slate-200 bg-white px-1 py-0.5 font-sans">
                     Esc
                   </kbd>{" "}
                   Close
                 </span>
               </div>
               <span>
-                <kbd className="rounded border border-white/15 bg-[#111B1C] px-1 py-0.5 font-sans">
+                <kbd className="rounded border border-slate-200 bg-white px-1 py-0.5 font-sans">
                   {shortcutBadge}
                 </kbd>{" "}
                 Toggle

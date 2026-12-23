@@ -43,7 +43,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className={`${spaceGrotesk.variable} dark`} data-theme="dark">
+    <html lang="en" className={spaceGrotesk.variable} data-theme="light">
       <head>
         <script
           type="speculationrules"

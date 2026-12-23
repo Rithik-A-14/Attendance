@@ -91,10 +91,10 @@ interface SessionDetailClientProps {
 }
 
 const STATUS_BADGE: Record<RosterStatus, string> = {
-  present: "bg-emerald-500/15 text-emerald-300 border-emerald-400/30",
-  absent: "bg-white/10 text-[#CBD5D4] border-white/15",
-  excused: "bg-sky-500/15 text-sky-300 border-sky-400/30",
-  rejected: "bg-red-500/15 text-red-300 border-red-400/30",
+  present: "bg-emerald-50 text-emerald-800 border-emerald-200",
+  absent: "bg-slate-100 text-slate-700 border-slate-200",
+  excused: "bg-sky-50 text-sky-800 border-sky-200",
+  rejected: "bg-red-50 text-red-800 border-red-200",
 };
 
 const STATUS_LABEL: Record<RosterStatus, string> = {
@@ -577,30 +577,30 @@ export function SessionDetailClient({
   );
 
   return (
-    <div className="min-h-screen bg-[#0B1112] text-[#F1F5F4]">
-      <header className="border-b border-white/10 bg-[#111B1C]">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-6 py-4">
+    <div className="min-h-screen bg-slate-50 text-slate-900">
+      <header className="border-b border-slate-200 bg-white">
+        <div className="flex w-full flex-wrap items-center justify-between gap-3 px-6 py-4 lg:px-10">
           <div className="flex flex-wrap items-center gap-3 text-sm">
             <Link
               href="/dashboard"
-              className="inline-flex items-center gap-1.5 font-medium text-[#9FB0AE] transition hover:text-[#F1F5F4]"
+              className="inline-flex items-center gap-1.5 font-medium text-slate-600 transition hover:text-slate-900"
             >
               <ArrowLeft className="h-4 w-4" aria-hidden="true" />
               Dashboard
             </Link>
             {course && (
               <>
-                <span className="text-white/25">/</span>
+                <span className="text-slate-300">/</span>
                 <Link
                   href={`/dashboard/courses/${course.id}`}
-                  className="font-medium text-[#9FB0AE] transition hover:text-[#F1F5F4]"
+                  className="font-medium text-slate-600 transition hover:text-slate-900"
                 >
                   {course.code}
                 </Link>
               </>
             )}
-            <span className="text-white/25">/</span>
-            <span className="font-semibold text-[#F1F5F4]">Live Attendance Roster</span>
+            <span className="text-slate-300">/</span>
+            <span className="font-semibold text-slate-900">Live Attendance Roster</span>
           </div>
 
           <div className="flex flex-wrap items-center gap-2.5">
@@ -608,13 +608,13 @@ export function SessionDetailClient({
             <span
               className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium ${
                 realtimeLive
-                  ? "border-emerald-400/30 bg-emerald-500/15 text-emerald-300"
-                  : "border-white/15 bg-[#0B1112] text-[#9FB0AE]"
+                  ? "border-emerald-200 bg-emerald-50 text-emerald-800"
+                  : "border-slate-200 bg-slate-50 text-slate-600"
               }`}
             >
               <span
                 className={`h-2 w-2 rounded-full ${
-                  realtimeLive ? "bg-emerald-400 animate-pulse" : "bg-[#7D918F]"
+                  realtimeLive ? "bg-emerald-500 animate-pulse" : "bg-slate-400"
                 }`}
               />
               {realtimeLive ? "Realtime Live" : "Connecting Realtime"}
@@ -638,15 +638,15 @@ export function SessionDetailClient({
             <a
               href={`/api/sessions/${session.id}/export`}
               download
-              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg border border-white/15 bg-[#0B1112] px-3 py-1.5 text-xs font-semibold text-[#F1F5F4] transition hover:border-white/30 sm:min-h-0"
+              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-800 transition hover:border-slate-300 hover:bg-slate-50 sm:min-h-0"
             >
-              <Download className="h-3.5 w-3.5 text-[#2DD4BF]" aria-hidden="true" />
+              <Download className="h-3.5 w-3.5 text-teal-700" aria-hidden="true" />
               Download CSV
             </a>
 
             <Link
               href={`/dashboard/sessions/${session.id}/projector`}
-              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg bg-[#2DD4BF] px-3.5 py-1.5 text-xs font-bold text-[#091414] transition hover:bg-[#5EEAD4] sm:min-h-0"
+              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg bg-teal-700 px-3.5 py-1.5 text-xs font-bold text-white transition hover:bg-teal-600 sm:min-h-0"
             >
               <Monitor className="h-3.5 w-3.5" aria-hidden="true" />
               Projector QR
@@ -655,9 +655,9 @@ export function SessionDetailClient({
         </div>
       </header>
 
-      <main className="mx-auto max-w-6xl space-y-6 px-6 py-8">
+      <main className="w-full space-y-6 px-6 py-8 lg:px-10">
         {/* Session metadata header */}
-        <Card className="flex flex-row flex-wrap items-start justify-between gap-4 border border-white/12 bg-[#111B1C] p-6">
+        <Card className="flex flex-row flex-wrap items-start justify-between gap-4 border border-slate-200 bg-white p-6 shadow-sm">
           <div>
             <div className="flex flex-wrap items-center gap-2.5">
               {course && (
@@ -679,19 +679,19 @@ export function SessionDetailClient({
                 </Chip>
               )}
               {lastTimingNote && (
-                <span className="font-mono text-xs tabular-nums text-[#2DD4BF]">
+                <span className="font-mono text-xs tabular-nums text-teal-700">
                   {lastTimingNote}
                 </span>
               )}
             </div>
-            <h1 className="mt-2 text-2xl font-bold tracking-tight text-[#F1F5F4]">
+            <h1 className="mt-2 text-2xl font-bold tracking-tight text-slate-900">
               {course?.name ?? "Class Session"}
             </h1>
-            <p className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs tabular-nums text-[#9FB0AE]">
+            <p className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs tabular-nums text-slate-600">
               <span>Started: {formatDateTime(session.started_at)}</span>
               {session.ended_at && <span>Ended: {formatDateTime(session.ended_at)}</span>}
               <span className="inline-flex items-center gap-1">
-                <MapPin className="h-3.5 w-3.5 text-[#2DD4BF]" aria-hidden="true" />
+                <MapPin className="h-3.5 w-3.5 text-teal-700" aria-hidden="true" />
                 {session.lat.toFixed(4)}, {session.lng.toFixed(4)} · {session.radius_m}m radius
               </span>
               <span>Static session QR</span>
@@ -716,10 +716,10 @@ export function SessionDetailClient({
         </Card>
 
         {error && (
-          <Alert status="danger" className="flex items-center justify-between border border-red-400/40 bg-red-950/40 text-red-200">
+          <Alert status="danger" className="flex items-center justify-between">
             <Alert.Indicator />
             <Alert.Content className="flex-1">
-              <Alert.Description className="text-sm text-red-200">{error}</Alert.Description>
+              <Alert.Description className="text-sm">{error}</Alert.Description>
             </Alert.Content>
             <Button
               type="button"
@@ -728,7 +728,7 @@ export function SessionDetailClient({
               isIconOnly
               onPress={() => setError(null)}
               aria-label="Dismiss error"
-              className="min-h-[44px] min-w-[44px] text-red-200 sm:min-h-0 sm:min-w-0"
+              className="min-h-[44px] min-w-[44px] sm:min-h-0 sm:min-w-0"
             >
               <X className="h-4 w-4" />
             </Button>
@@ -742,15 +742,15 @@ export function SessionDetailClient({
             onClick={() => runViewTransition(() => setFilter("present"))}
             className="text-left"
           >
-            <Card className="h-full border border-emerald-400/30 bg-[#111B1C] p-4 transition hover:border-emerald-400/60">
-              <div className="flex items-center justify-between text-xs font-medium text-emerald-300">
+            <Card className="h-full border border-emerald-200 bg-white p-4 shadow-sm transition hover:border-emerald-400">
+              <div className="flex items-center justify-between text-xs font-medium text-emerald-700">
                 <span>Present</span>
                 <UserCheck className="h-4 w-4" aria-hidden="true" />
               </div>
-              <p className="mt-2 text-3xl font-bold tabular-nums text-[#F1F5F4]">
+              <p className="mt-2 text-3xl font-bold tabular-nums text-slate-900">
                 {optimisticCounts.present}
               </p>
-              <p className="mt-1 text-xs tabular-nums text-[#9FB0AE]">
+              <p className="mt-1 text-xs tabular-nums text-slate-500">
                 {optimisticCounts.total > 0
                   ? `${Math.round((optimisticCounts.present / optimisticCounts.total) * 100)}% of ${optimisticCounts.total}`
                   : "0 students"}
@@ -763,15 +763,15 @@ export function SessionDetailClient({
             onClick={() => runViewTransition(() => setFilter("absent"))}
             className="text-left"
           >
-            <Card className="h-full border border-white/12 bg-[#111B1C] p-4 transition hover:border-white/30">
-              <div className="flex items-center justify-between text-xs font-medium text-[#CBD5D4]">
+            <Card className="h-full border border-slate-200 bg-white p-4 shadow-sm transition hover:border-slate-300">
+              <div className="flex items-center justify-between text-xs font-medium text-slate-600">
                 <span>Absent</span>
                 <UserMinus className="h-4 w-4" aria-hidden="true" />
               </div>
-              <p className="mt-2 text-3xl font-bold tabular-nums text-[#F1F5F4]">
+              <p className="mt-2 text-3xl font-bold tabular-nums text-slate-900">
                 {optimisticCounts.absent}
               </p>
-              <p className="mt-1 text-xs text-[#9FB0AE]">Enrolled without check-in</p>
+              <p className="mt-1 text-xs text-slate-500">Enrolled without check-in</p>
             </Card>
           </button>
 
@@ -780,15 +780,15 @@ export function SessionDetailClient({
             onClick={() => runViewTransition(() => setFilter("excused"))}
             className="text-left"
           >
-            <Card className="h-full border border-sky-400/30 bg-[#111B1C] p-4 transition hover:border-sky-400/60">
-              <div className="flex items-center justify-between text-xs font-medium text-sky-300">
+            <Card className="h-full border border-sky-200 bg-white p-4 shadow-sm transition hover:border-sky-400">
+              <div className="flex items-center justify-between text-xs font-medium text-sky-700">
                 <span>Excused</span>
                 <Users className="h-4 w-4" aria-hidden="true" />
               </div>
-              <p className="mt-2 text-3xl font-bold tabular-nums text-[#F1F5F4]">
+              <p className="mt-2 text-3xl font-bold tabular-nums text-slate-900">
                 {optimisticCounts.excused}
               </p>
-              <p className="mt-1 text-xs text-[#9FB0AE]">Teacher excused</p>
+              <p className="mt-1 text-xs text-slate-500">Teacher excused</p>
             </Card>
           </button>
 
@@ -797,26 +797,26 @@ export function SessionDetailClient({
             onClick={() => runViewTransition(() => setFilter("rejected"))}
             className="text-left"
           >
-            <Card className="h-full border border-red-400/30 bg-[#111B1C] p-4 transition hover:border-red-400/60">
-              <div className="flex items-center justify-between text-xs font-medium text-red-300">
+            <Card className="h-full border border-red-200 bg-white p-4 shadow-sm transition hover:border-red-400">
+              <div className="flex items-center justify-between text-xs font-medium text-red-700">
                 <span>Rejected</span>
                 <UserX className="h-4 w-4" aria-hidden="true" />
               </div>
-              <p className="mt-2 text-3xl font-bold tabular-nums text-[#F1F5F4]">
+              <p className="mt-2 text-3xl font-bold tabular-nums text-slate-900">
                 {optimisticCounts.rejected}
               </p>
-              <p className="mt-1 text-xs text-[#9FB0AE]">Flagged or denied</p>
+              <p className="mt-1 text-xs text-slate-500">Flagged or denied</p>
             </Card>
           </button>
         </section>
 
         {/* Manual Override / Add Student Form */}
-        <Card className="border border-white/12 bg-[#111B1C] p-5">
+        <Card className="border border-slate-200 bg-white p-5 shadow-sm">
           <div className="flex items-center gap-2">
-            <Plus className="h-4 w-4 text-[#2DD4BF]" aria-hidden="true" />
-            <h2 className="text-sm font-bold text-[#F1F5F4]">Add or Override Student Manually</h2>
+            <Plus className="h-4 w-4 text-teal-700" aria-hidden="true" />
+            <h2 className="text-sm font-bold text-slate-900">Add or Override Student Manually</h2>
           </div>
-          <p className="mt-0.5 text-xs text-[#9FB0AE]">
+          <p className="mt-0.5 text-xs text-slate-600">
             Use this for students with dead batteries, GPS drift, or walk-in additions.
           </p>
 
@@ -825,7 +825,7 @@ export function SessionDetailClient({
             className="mt-4 grid gap-3 sm:grid-cols-5 sm:items-end"
           >
             <div>
-              <label htmlFor="manualRollNo" className="block text-xs font-medium text-[#CBD5D4]">
+              <label htmlFor="manualRollNo" className="block text-xs font-medium text-slate-700">
                 Roll No *
               </label>
               <input
@@ -835,12 +835,12 @@ export function SessionDetailClient({
                 value={manualRollNo}
                 onChange={(e) => setManualRollNo(e.target.value)}
                 placeholder="CS2401"
-                className="mt-1 w-full rounded-lg border border-white/15 bg-[#0B1112] px-3 py-2 text-sm text-[#F1F5F4] placeholder:text-[#6B7E7C] focus:border-[#2DD4BF] focus:outline-none"
+                className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-teal-700 focus:outline-none"
               />
             </div>
 
             <div>
-              <label htmlFor="manualEmail" className="block text-xs font-medium text-[#CBD5D4]">
+              <label htmlFor="manualEmail" className="block text-xs font-medium text-slate-700">
                 College Email (optional)
               </label>
               <input
@@ -849,12 +849,12 @@ export function SessionDetailClient({
                 value={manualEmail}
                 onChange={(e) => setManualEmail(e.target.value)}
                 placeholder="student@veltech.edu.in"
-                className="mt-1 w-full rounded-lg border border-white/15 bg-[#0B1112] px-3 py-2 text-sm text-[#F1F5F4] placeholder:text-[#6B7E7C] focus:border-[#2DD4BF] focus:outline-none"
+                className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-teal-700 focus:outline-none"
               />
             </div>
 
             <div>
-              <label htmlFor="manualPhone" className="block text-xs font-medium text-[#CBD5D4]">
+              <label htmlFor="manualPhone" className="block text-xs font-medium text-slate-700">
                 Phone (optional)
               </label>
               <input
@@ -863,19 +863,19 @@ export function SessionDetailClient({
                 value={manualPhone}
                 onChange={(e) => setManualPhone(e.target.value)}
                 placeholder="9876543210"
-                className="mt-1 w-full rounded-lg border border-white/15 bg-[#0B1112] px-3 py-2 text-sm text-[#F1F5F4] placeholder:text-[#6B7E7C] focus:border-[#2DD4BF] focus:outline-none"
+                className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-teal-700 focus:outline-none"
               />
             </div>
 
             <div>
-              <label htmlFor="manualStatus" className="block text-xs font-medium text-[#CBD5D4]">
+              <label htmlFor="manualStatus" className="block text-xs font-medium text-slate-700">
                 Status
               </label>
               <select
                 id="manualStatus"
                 value={manualStatus}
                 onChange={(e) => setManualStatus(e.target.value as OverrideStatus)}
-                className="mt-1 w-full rounded-lg border border-white/15 bg-[#0B1112] px-3 py-2 text-sm text-[#F1F5F4] focus:border-[#2DD4BF] focus:outline-none"
+                className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-teal-700 focus:outline-none"
               >
                 <option value="present">Present</option>
                 <option value="excused">Excused</option>
@@ -900,8 +900,8 @@ export function SessionDetailClient({
         </Card>
 
         {/* Filter Tabs + Search + Table */}
-        <section className="rounded-2xl border border-white/12 bg-[#111B1C]">
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 px-5 py-4">
+        <section className="rounded-2xl border border-slate-200 bg-white shadow-sm">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 px-5 py-4">
             <div role="tablist" aria-label="Filter by status" className="flex flex-wrap gap-1.5">
               {tabs.map((tab) => {
                 const active = filter === tab.key;
@@ -914,14 +914,14 @@ export function SessionDetailClient({
                     onClick={() => runViewTransition(() => setFilter(tab.key))}
                     className={`inline-flex min-h-[44px] items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition sm:min-h-0 ${
                       active
-                        ? "bg-[#2DD4BF] text-[#091414]"
-                        : "bg-[#0B1112] text-[#CBD5D4] hover:bg-white/10"
+                        ? "bg-teal-700 text-white"
+                        : "bg-slate-100 text-slate-700 hover:bg-slate-200"
                     }`}
                   >
                     <span>{tab.label}</span>
                     <span
                       className={`rounded-full px-1.5 py-0.5 text-[11px] tabular-nums ${
-                        active ? "bg-[#091414]/20 text-[#091414]" : "bg-white/10 text-[#CBD5D4]"
+                        active ? "bg-white/20 text-white" : "bg-white text-slate-600"
                       }`}
                     >
                       {tab.count}
@@ -933,7 +933,7 @@ export function SessionDetailClient({
 
             <div className="relative w-full sm:w-64">
               <Search
-                className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#7D918F]"
+                className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400"
                 aria-hidden="true"
               />
               <input
@@ -942,7 +942,7 @@ export function SessionDetailClient({
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder="Search roll no, name, email..."
                 aria-label="Search students"
-                className="w-full rounded-lg border border-white/15 bg-[#0B1112] py-1.5 pl-9 pr-3 text-xs text-[#F1F5F4] placeholder:text-[#6B7E7C] focus:border-[#2DD4BF] focus:outline-none"
+                className="w-full rounded-lg border border-slate-300 bg-white py-1.5 pl-9 pr-3 text-xs text-slate-900 placeholder:text-slate-400 focus:border-teal-700 focus:outline-none"
               />
             </div>
           </div>
@@ -950,7 +950,7 @@ export function SessionDetailClient({
           <div className="overflow-x-auto">
             <table className="w-full border-collapse text-left text-sm">
               <thead>
-                <tr className="border-b border-white/10 bg-[#0B1112] text-xs font-semibold uppercase tracking-wide text-[#9FB0AE]">
+                <tr className="border-b border-slate-200 bg-slate-50 text-xs font-semibold uppercase tracking-wide text-slate-600">
                   <th scope="col" className="px-4 py-3">
                     Student
                   </th>
@@ -971,10 +971,10 @@ export function SessionDetailClient({
                   </th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-white/5">
+              <tbody className="divide-y divide-slate-100">
                 {filteredRoster.length === 0 ? (
                   <tr>
-                    <td colSpan={6} className="px-4 py-10 text-center text-sm text-[#9FB0AE]">
+                    <td colSpan={6} className="px-4 py-10 text-center text-sm text-slate-500">
                       {optimisticRoster.length === 0
                         ? "No enrolled students or check-ins yet for this session."
                         : "No students match the selected filter."}
@@ -985,10 +985,10 @@ export function SessionDetailClient({
                     const rowKey = getRowKey(entry);
                     const isUpdating = updatingKey === rowKey;
                     return (
-                      <tr key={rowKey} className="hover:bg-white/[0.02]">
+                      <tr key={rowKey} className="hover:bg-slate-50">
                         <td className="px-4 py-3 align-middle">
                           <div className="flex flex-wrap items-center gap-1.5">
-                            <span className="font-mono text-xs font-semibold text-[#F1F5F4]">
+                            <span className="font-mono text-xs font-semibold text-slate-900">
                               {entry.roll_no}
                             </span>
                             {!entry.in_roster && (
@@ -998,13 +998,13 @@ export function SessionDetailClient({
                             )}
                           </div>
                           {entry.full_name && (
-                            <p className="mt-0.5 text-xs text-[#9FB0AE]">{entry.full_name}</p>
+                            <p className="mt-0.5 text-xs text-slate-600">{entry.full_name}</p>
                           )}
                         </td>
 
-                        <td className="px-4 py-3 align-middle text-xs text-[#CBD5D4]">
+                        <td className="px-4 py-3 align-middle text-xs text-slate-700">
                           <p className="truncate max-w-[220px]">{entry.college_email ?? "--"}</p>
-                          <p className="mt-0.5 text-[#9FB0AE]">{entry.phone ?? "--"}</p>
+                          <p className="mt-0.5 text-slate-500">{entry.phone ?? "--"}</p>
                         </td>
 
                         <td className="px-4 py-3 align-middle">
@@ -1017,16 +1017,16 @@ export function SessionDetailClient({
                               {STATUS_LABEL[entry.status]}
                             </span>
                             {entry.source && (
-                              <span className="rounded bg-white/10 px-1.5 py-0.5 text-[10px] font-medium uppercase text-[#CBD5D4]">
+                              <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-medium uppercase text-slate-600">
                                 {entry.source}
                               </span>
                             )}
                           </div>
                         </td>
 
-                        <td className="px-4 py-3 align-middle text-xs tabular-nums text-[#CBD5D4]">
+                        <td className="px-4 py-3 align-middle text-xs tabular-nums text-slate-700">
                           <p>{formatTimestamp(entry.checked_in_at)}</p>
-                          <p className="mt-0.5 text-[#9FB0AE]">
+                          <p className="mt-0.5 text-slate-500">
                             {entry.distance_m !== null && entry.distance_m !== undefined
                               ? `${Math.round(entry.distance_m)}m from room`
                               : "--"}
@@ -1038,7 +1038,7 @@ export function SessionDetailClient({
                             <button
                               type="button"
                               onClick={() => openSelfieModal(rowKey)}
-                              className="group relative inline-flex items-center overflow-hidden rounded-lg border border-white/15 bg-[#0B1112] focus-visible:outline-2 focus-visible:outline-[#2DD4BF]"
+                              className="group relative inline-flex items-center overflow-hidden rounded-lg border border-slate-200 bg-slate-100 focus-visible:outline-2 focus-visible:outline-teal-700"
                               aria-label={`View selfie for ${entry.roll_no}`}
                             >
                               {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -1051,13 +1051,13 @@ export function SessionDetailClient({
                           ) : entry.selfie_path ? (
                             <span
                               title="Selfie stored in private bucket; signed preview unavailable without service role key."
-                              className="inline-flex items-center gap-1 rounded-md border border-white/15 bg-[#0B1112] px-2 py-1 text-[11px] text-[#9FB0AE]"
+                              className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-slate-50 px-2 py-1 text-[11px] text-slate-600"
                             >
                               <ShieldAlert className="h-3.5 w-3.5" aria-hidden="true" />
                               Stored
                             </span>
                           ) : (
-                            <span className="inline-flex items-center gap-1 text-xs text-[#6B7E7C]">
+                            <span className="inline-flex items-center gap-1 text-xs text-slate-400">
                               <Camera className="h-3.5 w-3.5" aria-hidden="true" />
                               --
                             </span>
@@ -1070,14 +1070,14 @@ export function SessionDetailClient({
                               const isCurrent = entry.status === targetStatus;
                               const styleMap: Record<OverrideStatus, string> = {
                                 present: isCurrent
-                                  ? "bg-emerald-500 text-[#091414] border-emerald-500"
-                                  : "bg-[#0B1112] text-emerald-300 border-emerald-400/30 hover:bg-emerald-500/15",
+                                  ? "bg-emerald-600 text-white border-emerald-600"
+                                  : "bg-white text-emerald-700 border-emerald-200 hover:bg-emerald-50",
                                 excused: isCurrent
-                                  ? "bg-sky-500 text-[#091414] border-sky-500"
-                                  : "bg-[#0B1112] text-sky-300 border-sky-400/30 hover:bg-sky-500/15",
+                                  ? "bg-sky-600 text-white border-sky-600"
+                                  : "bg-white text-sky-700 border-sky-200 hover:bg-sky-50",
                                 rejected: isCurrent
-                                  ? "bg-red-500 text-white border-red-500"
-                                  : "bg-[#0B1112] text-red-300 border-red-400/30 hover:bg-red-500/15",
+                                  ? "bg-red-600 text-white border-red-600"
+                                  : "bg-white text-red-700 border-red-200 hover:bg-red-50",
                               };
                               return (
                                 <Button

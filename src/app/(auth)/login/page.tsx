@@ -72,17 +72,17 @@ export default function LoginPage() {
   }
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-[#0B1112] px-4 py-12 text-[#F1F5F4]">
-      <Card className="w-full max-w-md border border-white/12 bg-[#111B1C] p-6 sm:p-8">
+    <main className="flex min-h-screen items-center justify-center bg-slate-50 px-4 py-12 text-slate-900">
+      <Card className="w-full max-w-md border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
         <Card.Header className="flex flex-col items-start gap-2 p-0">
-          <Link href="/" className="inline-flex items-center gap-2 font-bold tracking-tight text-[#F1F5F4]">
-            <QrCode className="h-5 w-5 text-[#2DD4BF]" aria-hidden="true" />
+          <Link href="/" className="inline-flex items-center gap-2 font-bold tracking-tight text-slate-900">
+            <QrCode className="h-5 w-5 text-teal-700" aria-hidden="true" />
             <span>Attendance</span>
           </Link>
-          <Card.Title className="mt-3 text-2xl font-bold tracking-tight text-[#F1F5F4]">
+          <Card.Title className="mt-3 text-2xl font-bold tracking-tight text-slate-900">
             Teacher &amp; Admin Sign In
           </Card.Title>
-          <Card.Description className="text-sm text-[#9FB0AE]">
+          <Card.Description className="text-sm text-slate-600">
             Manage classrooms, upload student rosters, and run live QR sessions.
           </Card.Description>
         </Card.Header>
@@ -99,20 +99,20 @@ export default function LoginPage() {
 
           <form onSubmit={handleSubmit} className="space-y-4">
             <TextField name="email" type="email" isRequired value={email} onChange={setEmail}>
-              <Label className="text-sm font-medium text-[#CBD5D4]">Institutional Email</Label>
+              <Label className="text-sm font-medium text-slate-700">Institutional Email</Label>
               <Input
                 autoComplete="email"
                 placeholder="teacher@veltech.edu.in"
-                className="w-full border border-white/15 bg-[#0B1112] text-[#F1F5F4]"
+                className="w-full border border-slate-300 bg-white text-slate-900"
               />
             </TextField>
 
             <TextField name="password" type="password" isRequired value={password} onChange={setPassword}>
-              <Label className="text-sm font-medium text-[#CBD5D4]">Password</Label>
+              <Label className="text-sm font-medium text-slate-700">Password</Label>
               <Input
                 minLength={10}
                 autoComplete="current-password"
-                className="w-full border border-white/15 bg-[#0B1112] text-[#F1F5F4]"
+                className="w-full border border-slate-300 bg-white text-slate-900"
               />
             </TextField>
 
@@ -130,8 +130,8 @@ export default function LoginPage() {
             </Button>
           </form>
 
-          <div className="rounded-xl border border-white/10 bg-[#0B1112] p-3.5 text-center">
-            <p className="text-xs text-[#9FB0AE]">
+          <div className="rounded-xl border border-slate-200 bg-slate-50 p-3.5 text-center">
+            <p className="text-xs text-slate-600">
               Explore all features with the pre-seeded admin account.
             </p>
             <Button
@@ -151,9 +151,9 @@ export default function LoginPage() {
           </div>
         </Card.Content>
 
-        <Card.Footer className="mt-5 flex flex-col items-center gap-2 p-0 text-xs text-[#7D918F]">
+        <Card.Footer className="mt-5 flex flex-col items-center gap-2 p-0 text-xs text-slate-500">
           <p>Public account registration is currently disabled.</p>
-          <Link href="/privacy" className="font-medium text-[#2DD4BF] hover:underline">
+          <Link href="/privacy" className="font-medium text-teal-700 hover:underline">
             Privacy Policy
           </Link>
         </Card.Footer>

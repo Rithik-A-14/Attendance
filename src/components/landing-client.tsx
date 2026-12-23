@@ -160,25 +160,25 @@ export function LandingClient() {
 
   return (
     <div
-      className="min-h-screen bg-[#0B1112] text-[#F1F5F4]"
+      className="min-h-screen bg-slate-50 text-slate-900"
       style={{ fontFamily: "var(--font-display), ui-sans-serif, system-ui, sans-serif" }}
     >
       {/* Top Navigation */}
-      <header className="fixed inset-x-0 top-0 z-40 border-b border-white/10 bg-[#0B1112]/75 backdrop-blur-md">
-        <div className="mx-auto flex max-w-7xl items-center justify-between px-6 py-3.5">
-          <Link href="/" className="flex items-center gap-2.5 text-sm font-bold tracking-tight text-[#F1F5F4]">
-            <span className="inline-block h-2.5 w-2.5 rounded-sm bg-[#2DD4BF]" aria-hidden="true" />
+      <header className="fixed inset-x-0 top-0 z-40 border-b border-slate-200/80 bg-white/85 backdrop-blur-md">
+        <div className="flex w-full items-center justify-between px-6 py-3.5 lg:px-10">
+          <Link href="/" className="flex items-center gap-2.5 text-sm font-bold tracking-tight text-slate-900">
+            <span className="inline-block h-2.5 w-2.5 rounded-sm bg-teal-700" aria-hidden="true" />
             <span>Attendance · Vel Tech</span>
           </Link>
 
-          <nav aria-label="Primary" className="hidden items-center gap-7 text-xs font-medium text-[#CBD5D4] md:flex">
-            <a href="#simulator" className="transition hover:text-[#F1F5F4]">
+          <nav aria-label="Primary" className="hidden items-center gap-7 text-xs font-medium text-slate-600 md:flex">
+            <a href="#simulator" className="transition hover:text-slate-900">
               Live Simulator
             </a>
-            <a href="#workflow" className="transition hover:text-[#F1F5F4]">
+            <a href="#workflow" className="transition hover:text-slate-900">
               Workflow
             </a>
-            <a href="#specs" className="transition hover:text-[#F1F5F4]">
+            <a href="#specs" className="transition hover:text-slate-900">
               Specs
             </a>
           </nav>
@@ -186,7 +186,7 @@ export function LandingClient() {
           <div className="flex items-center gap-3">
             <Link
               href="/login"
-              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg bg-[#0F766E] px-4 py-2 text-xs font-bold text-white transition hover:bg-[#14B8A6] hover:text-[#091414]"
+              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg bg-teal-700 px-4 py-2 text-xs font-bold text-white transition hover:bg-teal-600"
             >
               Open Demo — $0
               <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
@@ -229,7 +229,7 @@ export function LandingClient() {
 
           {/* Bottom-Left Literal Headline & Single Sub-Sentence */}
           <div
-            className="relative z-10 mx-auto w-full max-w-7xl px-6 pb-12 sm:pb-16 will-change-transform"
+            className="relative z-10 w-full px-6 pb-12 sm:pb-16 lg:px-10 will-change-transform"
             style={{
               transform: `translateY(${heroTextTranslateY}px)`,
               opacity: heroTextOpacity,
@@ -268,16 +268,16 @@ export function LandingClient() {
       </div>
 
       {/* Interactive Section 1: Server Check-In & Geofence Simulator */}
-      <section id="simulator" className="relative z-10 border-t border-white/10 bg-[#0B1112] py-20">
-        <div className="mx-auto max-w-7xl px-6">
+      <section id="simulator" className="relative z-10 border-t border-slate-200 bg-slate-50 py-20">
+        <div className="w-full px-6 lg:px-10">
           <div className="max-w-2xl">
-            <p className="text-xs font-bold uppercase tracking-[0.16em] text-[#2DD4BF]">
+            <p className="text-xs font-bold uppercase tracking-[0.16em] text-teal-700">
               Interactive Verification Simulator
             </p>
-            <h2 className="mt-3 text-3xl font-bold tracking-[-0.03em] text-[#F1F5F4] sm:text-5xl">
+            <h2 className="mt-3 text-3xl font-bold tracking-[-0.03em] text-slate-900 sm:text-5xl">
               Test what POST /api/checkin allows.
             </h2>
-            <p className="mt-3 text-base text-[#9FB0AE]">
+            <p className="mt-3 text-base text-slate-600">
               Adjust student distance, geofence radius, roster mode, and device state to see how the
               server enforces every check-in rule.
             </p>
@@ -285,13 +285,13 @@ export function LandingClient() {
 
           <div className="mt-10 grid gap-8 lg:grid-cols-12">
             {/* Controls */}
-            <Card className="space-y-6 border border-white/12 bg-[#111B1C] p-6 lg:col-span-6">
+            <Card className="space-y-6 border border-slate-200 bg-white p-6 shadow-sm lg:col-span-6">
               <div>
                 <div className="flex items-center justify-between text-sm font-medium">
-                  <label htmlFor="sim-distance" className="text-[#F1F5F4]">
+                  <label htmlFor="sim-distance" className="text-slate-900">
                     Student Distance from Classroom
                   </label>
-                  <span className="font-mono tabular-nums text-[#2DD4BF]">{distanceM}m</span>
+                  <span className="font-mono tabular-nums text-teal-700">{distanceM}m</span>
                 </div>
                 <input
                   id="sim-distance"
@@ -301,9 +301,9 @@ export function LandingClient() {
                   step={5}
                   value={distanceM}
                   onChange={(e) => setDistanceM(Number(e.target.value))}
-                  className="mt-3 w-full accent-[#2DD4BF]"
+                  className="mt-3 w-full accent-teal-700"
                 />
-                <div className="mt-1 flex justify-between font-mono text-[11px] text-[#7D918F]">
+                <div className="mt-1 flex justify-between font-mono text-[11px] text-slate-500">
                   <span>0m (front row)</span>
                   <span>300m default</span>
                   <span>600m (off-site)</span>
@@ -312,10 +312,10 @@ export function LandingClient() {
 
               <div>
                 <div className="flex items-center justify-between text-sm font-medium">
-                  <label htmlFor="sim-radius" className="text-[#F1F5F4]">
+                  <label htmlFor="sim-radius" className="text-slate-900">
                     Classroom Geofence Radius
                   </label>
-                  <span className="font-mono tabular-nums text-[#F1F5F4]">{radiusM}m</span>
+                  <span className="font-mono tabular-nums text-slate-900">{radiusM}m</span>
                 </div>
                 <input
                   id="sim-radius"
@@ -325,7 +325,7 @@ export function LandingClient() {
                   step={25}
                   value={radiusM}
                   onChange={(e) => setRadiusM(Number(e.target.value))}
-                  className="mt-3 w-full accent-[#2DD4BF]"
+                  className="mt-3 w-full accent-teal-700"
                 />
               </div>
 
@@ -359,7 +359,7 @@ export function LandingClient() {
                   className="flex min-h-[44px] w-full items-center justify-between px-4 text-xs font-medium"
                 >
                   <span>Strict Roster Mode</span>
-                  <span className="font-mono font-bold text-[#2DD4BF]">
+                  <span className="font-mono font-bold text-teal-700">
                     {strictRoster ? "ON" : "OFF"}
                   </span>
                 </Button>
@@ -380,10 +380,10 @@ export function LandingClient() {
             </Card>
 
             {/* Live Server Response */}
-            <Card className="flex flex-col justify-between border border-white/12 bg-[#111B1C] p-6 lg:col-span-6">
+            <Card className="flex flex-col justify-between border border-slate-200 bg-white p-6 shadow-sm lg:col-span-6">
               <div>
-                <div className="flex items-center justify-between border-b border-white/10 pb-4">
-                  <span className="font-mono text-xs text-[#9FB0AE]">POST /api/checkin</span>
+                <div className="flex items-center justify-between border-b border-slate-200 pb-4">
+                  <span className="font-mono text-xs text-slate-500">POST /api/checkin</span>
                   <div className="flex items-center gap-2">
                     <Button
                       variant="tertiary"
@@ -411,13 +411,13 @@ export function LandingClient() {
 
                 <div className="mt-5 flex items-start gap-3">
                   {simResult.ok ? (
-                    <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-emerald-400" aria-hidden="true" />
+                    <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-emerald-600" aria-hidden="true" />
                   ) : (
-                    <ShieldAlert className="mt-0.5 h-5 w-5 shrink-0 text-red-400" aria-hidden="true" />
+                    <ShieldAlert className="mt-0.5 h-5 w-5 shrink-0 text-red-600" aria-hidden="true" />
                   )}
                   <div>
-                    <h3 className="text-lg font-bold text-[#F1F5F4]">{simResult.title}</h3>
-                    <p className="mt-1 text-sm leading-relaxed text-[#CBD5D4]">{simResult.message}</p>
+                    <h3 className="text-lg font-bold text-slate-900">{simResult.title}</h3>
+                    <p className="mt-1 text-sm leading-relaxed text-slate-600">{simResult.message}</p>
                   </div>
                 </div>
 
@@ -431,10 +431,10 @@ export function LandingClient() {
                         key={step}
                         className={`flex items-center justify-between rounded-lg border px-3.5 py-2 text-xs ${
                           failedHere
-                            ? "border-red-400/40 bg-red-950/30 text-red-200"
+                            ? "border-red-300 bg-red-50 text-red-800"
                             : skipped
-                              ? "border-white/5 bg-[#0B1112]/40 text-[#6B7E7C]"
-                              : "border-white/10 bg-[#0B1112] text-[#E2ECEA]"
+                              ? "border-slate-200 bg-slate-50 text-slate-400"
+                              : "border-slate-200 bg-slate-50 text-slate-800"
                         }`}
                       >
                         <span className="font-medium">
@@ -454,13 +454,13 @@ export function LandingClient() {
       </section>
 
       {/* Interactive Section 2: 3-Stage Classroom Workflow */}
-      <section id="workflow" className="border-t border-white/10 bg-[#0E1718] py-20">
-        <div className="mx-auto max-w-7xl px-6">
+      <section id="workflow" className="border-t border-slate-200 bg-white py-20">
+        <div className="w-full px-6 lg:px-10">
           <div>
-            <p className="text-xs font-bold uppercase tracking-[0.16em] text-[#2DD4BF]">
+            <p className="text-xs font-bold uppercase tracking-[0.16em] text-teal-700">
               How It Runs
             </p>
-            <h2 className="mt-2 text-3xl font-bold tracking-[-0.03em] text-[#F1F5F4] sm:text-4xl">
+            <h2 className="mt-2 text-3xl font-bold tracking-[-0.03em] text-slate-900 sm:text-4xl">
               Three steps from Excel roster to CSV export.
             </h2>
           </div>
@@ -481,23 +481,23 @@ export function LandingClient() {
               const stage = WORKFLOW_STAGES[key];
               return (
                 <Tabs.Panel key={key} id={key} className="mt-6">
-                  <Card className="grid gap-8 border border-white/12 bg-[#111B1C] p-6 sm:p-8 lg:grid-cols-12">
+                  <Card className="grid gap-8 border border-slate-200 bg-slate-50 p-6 sm:p-8 lg:grid-cols-12">
                     <div className="lg:col-span-6">
-                      <span className="font-mono text-xs font-bold text-[#2DD4BF]">
+                      <span className="font-mono text-xs font-bold text-teal-700">
                         STEP {stage.step}
                       </span>
-                      <h3 className="mt-2 text-2xl font-bold tracking-tight text-[#F1F5F4]">
+                      <h3 className="mt-2 text-2xl font-bold tracking-tight text-slate-900">
                         {stage.title}
                       </h3>
-                      <p className="mt-3 text-base leading-relaxed text-[#CBD5D4]">
+                      <p className="mt-3 text-base leading-relaxed text-slate-600">
                         {stage.summary}
                       </p>
                     </div>
-                    <div className="divide-y divide-white/10 rounded-xl border border-white/10 bg-[#0B1112] lg:col-span-6">
+                    <div className="divide-y divide-slate-200 rounded-xl border border-slate-200 bg-white lg:col-span-6">
                       {stage.details.map((item) => (
                         <div key={item.label} className="flex items-center justify-between gap-4 px-4 py-3.5 text-sm">
-                          <span className="text-[#9FB0AE]">{item.label}</span>
-                          <span className="text-right font-mono text-xs font-bold text-[#F1F5F4]">
+                          <span className="text-slate-600">{item.label}</span>
+                          <span className="text-right font-mono text-xs font-bold text-slate-900">
                             {item.value}
                           </span>
                         </div>
@@ -512,45 +512,45 @@ export function LandingClient() {
       </section>
 
       {/* Concrete Numerical Specs */}
-      <section id="specs" className="border-t border-white/10 bg-[#0B1112] py-20">
-        <div className="mx-auto max-w-7xl px-6">
-          <p className="text-xs font-bold uppercase tracking-[0.16em] text-[#2DD4BF]">
+      <section id="specs" className="border-t border-slate-200 bg-slate-50 py-20">
+        <div className="w-full px-6 lg:px-10">
+          <p className="text-xs font-bold uppercase tracking-[0.16em] text-teal-700">
             System Specifications
           </p>
-          <h2 className="mt-2 text-3xl font-bold tracking-[-0.03em] text-[#F1F5F4] sm:text-4xl">
+          <h2 className="mt-2 text-3xl font-bold tracking-[-0.03em] text-slate-900 sm:text-4xl">
             Built for single-institution verification.
           </h2>
 
-          <div className="mt-10 grid gap-px overflow-hidden rounded-2xl border border-white/12 bg-white/12 sm:grid-cols-2 lg:grid-cols-4">
-            <div className="bg-[#111B1C] p-6">
-              <MapPin className="h-5 w-5 text-[#2DD4BF]" aria-hidden="true" />
-              <p className="mt-4 font-mono text-3xl font-bold tabular-nums text-[#F1F5F4]">300m</p>
-              <p className="mt-1 text-sm font-medium text-[#CBD5D4]">Default Haversine Geofence</p>
-              <p className="mt-2 text-xs text-[#8A9D9B]">
+          <div className="mt-10 grid gap-px overflow-hidden rounded-2xl border border-slate-200 bg-slate-200 sm:grid-cols-2 lg:grid-cols-4">
+            <div className="bg-white p-6">
+              <MapPin className="h-5 w-5 text-teal-700" aria-hidden="true" />
+              <p className="mt-4 font-mono text-3xl font-bold tabular-nums text-slate-900">300m</p>
+              <p className="mt-1 text-sm font-medium text-slate-700">Default Haversine Geofence</p>
+              <p className="mt-2 text-xs text-slate-500">
                 Configurable from 10m to 5,000m per classroom with live session sync.
               </p>
             </div>
-            <div className="bg-[#111B1C] p-6">
-              <Lock className="h-5 w-5 text-[#2DD4BF]" aria-hidden="true" />
-              <p className="mt-4 font-mono text-3xl font-bold tabular-nums text-[#F1F5F4]">
+            <div className="bg-white p-6">
+              <Lock className="h-5 w-5 text-teal-700" aria-hidden="true" />
+              <p className="mt-4 font-mono text-3xl font-bold tabular-nums text-slate-900">
                 @veltech.edu.in
               </p>
-              <p className="mt-1 text-sm font-medium text-[#CBD5D4]">PostgreSQL Trigger Guard</p>
-              <p className="mt-2 text-xs text-[#8A9D9B]">
+              <p className="mt-1 text-sm font-medium text-slate-700">PostgreSQL Trigger Guard</p>
+              <p className="mt-2 text-xs text-slate-500">
                 Enforced at UI, Zod API validation, and auth.users database insert trigger.
               </p>
             </div>
-            <div className="bg-[#111B1C] p-6">
-              <p className="mt-9 font-mono text-3xl font-bold tabular-nums text-[#F1F5F4]">2 MB</p>
-              <p className="mt-1 text-sm font-medium text-[#CBD5D4]">Private Selfie Cap</p>
-              <p className="mt-2 text-xs text-[#8A9D9B]">
+            <div className="bg-white p-6">
+              <p className="mt-9 font-mono text-3xl font-bold tabular-nums text-slate-900">2 MB</p>
+              <p className="mt-1 text-sm font-medium text-slate-700">Private Selfie Cap</p>
+              <p className="mt-2 text-xs text-slate-500">
                 960px client JPEG compression, private Storage bucket, 30-day auto-purge cron.
               </p>
             </div>
-            <div className="bg-[#111B1C] p-6">
-              <p className="mt-9 font-mono text-3xl font-bold tabular-nums text-[#F1F5F4]">0</p>
-              <p className="mt-1 text-sm font-medium text-[#CBD5D4]">Student App Installs</p>
-              <p className="mt-2 text-xs text-[#8A9D9B]">
+            <div className="bg-white p-6">
+              <p className="mt-9 font-mono text-3xl font-bold tabular-nums text-slate-900">0</p>
+              <p className="mt-1 text-sm font-medium text-slate-700">Student App Installs</p>
+              <p className="mt-2 text-xs text-slate-500">
                 Runs in any phone browser with HttpOnly device cookie binding per session.
               </p>
             </div>
@@ -558,14 +558,14 @@ export function LandingClient() {
         </div>
       </section>
 
-      <footer className="border-t border-white/10 bg-[#0B1112] py-8">
-        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-6 text-xs text-[#8A9D9B]">
+      <footer className="border-t border-slate-200 bg-white py-8">
+        <div className="flex w-full flex-wrap items-center justify-between gap-4 px-6 text-xs text-slate-500 lg:px-10">
           <span>Attendance — Vel Tech Classroom Verification</span>
           <div className="flex items-center gap-5">
-            <Link href="/login" className="font-medium text-[#CBD5D4] hover:text-[#F1F5F4]">
+            <Link href="/login" className="font-medium text-slate-700 hover:text-slate-900">
               Teacher Sign In
             </Link>
-            <Link href="/privacy" className="font-medium text-[#2DD4BF] hover:underline">
+            <Link href="/privacy" className="font-medium text-teal-700 hover:underline">
               Privacy Policy
             </Link>
           </div>

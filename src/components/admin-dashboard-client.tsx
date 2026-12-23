@@ -237,55 +237,57 @@ export function AdminDashboardClient() {
   }
 
   return (
-    <div className="min-h-screen bg-[#0B1112] text-[#F1F5F4]">
-      <header className="border-b border-white/10 bg-[#111B1C]">
-        <div className="mx-auto flex max-w-6xl items-center justify-between px-6 py-4">
+    <div className="min-h-screen bg-slate-50 text-slate-900">
+      <header className="border-b border-slate-200 bg-white">
+        <div className="flex w-full items-center justify-between px-6 py-4 lg:px-10">
           <div className="flex items-center gap-3">
             <Link
               href="/dashboard"
-              className="inline-flex min-h-[44px] items-center gap-1.5 text-sm font-medium text-[#9FB0AE] transition hover:text-[#F1F5F4]"
+              className="inline-flex min-h-[44px] items-center gap-1.5 text-sm font-medium text-slate-600 transition hover:text-slate-900"
             >
               <ArrowLeft className="h-4 w-4" aria-hidden="true" />
               Dashboard
             </Link>
-            <span className="text-white/25">/</span>
-            <span className="inline-flex items-center gap-1.5 text-sm font-bold text-[#F1F5F4]">
-              <ShieldCheck className="h-4 w-4 text-[#2DD4BF]" aria-hidden="true" />
+            <span className="text-slate-300">/</span>
+            <span className="inline-flex items-center gap-1.5 text-sm font-bold text-slate-900">
+              <ShieldCheck className="h-4 w-4 text-teal-700" aria-hidden="true" />
               Admin Console
             </span>
           </div>
 
           <div className="flex items-center gap-2">
             <CommandMenu actions={commandActions} />
-            <button
+            <Button
               type="button"
-              onClick={() => void loadOverview()}
-              disabled={loading}
-              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg border border-white/15 bg-[#0B1112] px-3 py-1.5 text-xs font-medium text-[#CBD5D4] transition hover:border-white/30 hover:text-[#F1F5F4] disabled:opacity-50"
+              size="sm"
+              variant="secondary"
+              onPress={() => void loadOverview()}
+              isDisabled={loading}
+              className="min-h-[44px]"
             >
               <RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} aria-hidden="true" />
               Refresh
-            </button>
+            </Button>
           </div>
         </div>
       </header>
 
-      <main className="mx-auto max-w-6xl space-y-8 px-6 py-8">
+      <main className="w-full space-y-8 px-6 py-8 lg:px-10">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-[#F1F5F4]">
+          <h1 className="text-2xl font-bold tracking-tight text-slate-900">
             Institution Overview &amp; Selfie Retention
           </h1>
-          <p className="mt-1 text-sm text-[#9FB0AE]">
+          <p className="mt-1 text-sm text-slate-600">
             Audit registered teacher accounts, classroom activity, and purge aged check-in selfies.
           </p>
         </div>
 
         {overview?.serviceRoleWarning && (
-          <Alert status="warning" className="border border-amber-400/40 bg-amber-950/30 text-amber-200">
+          <Alert status="warning">
             <Alert.Indicator />
             <Alert.Content>
-              <Alert.Title className="font-semibold text-amber-100">Service Role Key Attention Needed</Alert.Title>
-              <Alert.Description className="text-xs text-amber-200/80">
+              <Alert.Title className="font-semibold">Service Role Key Attention Needed</Alert.Title>
+              <Alert.Description className="text-xs">
                 {overview.serviceRoleWarning}
               </Alert.Description>
             </Alert.Content>
@@ -293,20 +295,20 @@ export function AdminDashboardClient() {
         )}
 
         {error && (
-          <Alert status="danger" className="border border-red-400/40 bg-red-950/40 text-red-200">
+          <Alert status="danger">
             <Alert.Indicator />
             <Alert.Content>
-              <Alert.Description className="text-sm text-red-200">{error}</Alert.Description>
+              <Alert.Description className="text-sm">{error}</Alert.Description>
             </Alert.Content>
           </Alert>
         )}
 
         {purgeResult && (
-          <Alert status="accent" className="border border-[#2DD4BF]/40 bg-[#0F766E]/25 text-[#F1F5F4]">
+          <Alert status="accent">
             <Alert.Indicator />
             <Alert.Content>
-              <Alert.Title className="font-semibold text-[#F1F5F4]">{purgeResult.message}</Alert.Title>
-              <Alert.Description className="text-xs tabular-nums text-[#2DD4BF]">
+              <Alert.Title className="font-semibold">{purgeResult.message}</Alert.Title>
+              <Alert.Description className="text-xs tabular-nums">
                 Cutoff timestamp: {new Date(purgeResult.cutoffIso).toLocaleString()} ({purgeResult.daysOld} day retention)
               </Alert.Description>
             </Alert.Content>
@@ -316,70 +318,70 @@ export function AdminDashboardClient() {
         {/* Overview Cards */}
         {overview && (
           <section className="grid grid-cols-2 gap-4 sm:grid-cols-4">
-            <Card className="border border-white/12 bg-[#111B1C] p-5">
-              <div className="flex items-center justify-between text-xs font-medium text-[#9FB0AE]">
+            <Card className="border border-slate-200 bg-white p-5 shadow-sm">
+              <div className="flex items-center justify-between text-xs font-medium text-slate-600">
                 <span>Profiles</span>
-                <Users className="h-4 w-4 text-[#2DD4BF]" aria-hidden="true" />
+                <Users className="h-4 w-4 text-teal-700" aria-hidden="true" />
               </div>
-              <p className="mt-2 text-3xl font-bold tabular-nums text-[#F1F5F4]">
+              <p className="mt-2 text-3xl font-bold tabular-nums text-slate-900">
                 {overview.counts.teachers + overview.counts.admins}
               </p>
-              <p className="mt-1 text-xs tabular-nums text-[#9FB0AE]">
+              <p className="mt-1 text-xs tabular-nums text-slate-500">
                 {overview.counts.teachers} teachers · {overview.counts.admins} admin
                 {overview.counts.admins === 1 ? "" : "s"}
               </p>
             </Card>
 
-            <Card className="border border-white/12 bg-[#111B1C] p-5">
-              <div className="flex items-center justify-between text-xs font-medium text-[#9FB0AE]">
+            <Card className="border border-slate-200 bg-white p-5 shadow-sm">
+              <div className="flex items-center justify-between text-xs font-medium text-slate-600">
                 <span>Classrooms</span>
-                <BookOpen className="h-4 w-4 text-[#2DD4BF]" aria-hidden="true" />
+                <BookOpen className="h-4 w-4 text-teal-700" aria-hidden="true" />
               </div>
-              <p className="mt-2 text-3xl font-bold tabular-nums text-[#F1F5F4]">
+              <p className="mt-2 text-3xl font-bold tabular-nums text-slate-900">
                 {overview.counts.courses}
               </p>
-              <p className="mt-1 text-xs text-[#9FB0AE]">Active courses</p>
+              <p className="mt-1 text-xs text-slate-500">Active courses</p>
             </Card>
 
-            <Card className="border border-white/12 bg-[#111B1C] p-5">
-              <div className="flex items-center justify-between text-xs font-medium text-[#9FB0AE]">
+            <Card className="border border-slate-200 bg-white p-5 shadow-sm">
+              <div className="flex items-center justify-between text-xs font-medium text-slate-600">
                 <span>Sessions</span>
-                <Calendar className="h-4 w-4 text-[#2DD4BF]" aria-hidden="true" />
+                <Calendar className="h-4 w-4 text-teal-700" aria-hidden="true" />
               </div>
-              <p className="mt-2 text-3xl font-bold tabular-nums text-[#F1F5F4]">
+              <p className="mt-2 text-3xl font-bold tabular-nums text-slate-900">
                 {overview.counts.sessions}
               </p>
-              <p className="mt-1 text-xs tabular-nums text-[#9FB0AE]">
+              <p className="mt-1 text-xs tabular-nums text-slate-500">
                 {overview.counts.activeSessions} live now
               </p>
             </Card>
 
-            <Card className="border border-white/12 bg-[#111B1C] p-5">
-              <div className="flex items-center justify-between text-xs font-medium text-[#9FB0AE]">
+            <Card className="border border-slate-200 bg-white p-5 shadow-sm">
+              <div className="flex items-center justify-between text-xs font-medium text-slate-600">
                 <span>Stored Selfies</span>
-                <Camera className="h-4 w-4 text-[#2DD4BF]" aria-hidden="true" />
+                <Camera className="h-4 w-4 text-teal-700" aria-hidden="true" />
               </div>
-              <p className="mt-2 text-3xl font-bold tabular-nums text-[#F1F5F4]">
+              <p className="mt-2 text-3xl font-bold tabular-nums text-slate-900">
                 {overview.counts.selfiesStored}
               </p>
-              <p className="mt-1 text-xs text-[#9FB0AE]">In private storage bucket</p>
+              <p className="mt-1 text-xs text-slate-500">In private storage bucket</p>
             </Card>
           </section>
         )}
 
         {/* Selfie Retention Controls */}
-        <Card className="border border-white/12 bg-[#111B1C] p-6">
-          <h2 className="text-base font-bold text-[#F1F5F4]">Selfie Retention Purge</h2>
-          <p className="mt-1 text-xs text-[#9FB0AE]">
+        <Card className="border border-slate-200 bg-white p-6 shadow-sm">
+          <h2 className="text-base font-bold text-slate-900">Selfie Retention Purge</h2>
+          <p className="mt-1 text-xs text-slate-600">
             Delete student selfie images older than the retention window from the private{" "}
-            <code className="rounded bg-white/10 px-1 py-0.5 text-[#F1F5F4]">selfies</code> bucket and clear{" "}
-            <code className="rounded bg-white/10 px-1 py-0.5 text-[#F1F5F4]">selfie_path</code> on matching
+            <code className="rounded bg-slate-100 px-1 py-0.5 text-slate-900">selfies</code> bucket and clear{" "}
+            <code className="rounded bg-slate-100 px-1 py-0.5 text-slate-900">selfie_path</code> on matching
             attendance records. Attendance status &amp; timestamps are preserved.
           </p>
 
           <form onSubmit={handleRunRetention} className="mt-4 flex flex-wrap items-end gap-4">
             <div>
-              <label htmlFor="daysOld" className="block text-xs font-medium text-[#CBD5D4]">
+              <label htmlFor="daysOld" className="block text-xs font-medium text-slate-700">
                 Retention Window (days)
               </label>
               <input
@@ -390,7 +392,7 @@ export function AdminDashboardClient() {
                 required
                 value={daysOld}
                 onChange={(e) => setDaysOld(e.target.value)}
-                className="mt-1 w-36 rounded-lg border border-white/15 bg-[#0B1112] px-3 py-2 text-sm text-[#F1F5F4] focus:border-[#2DD4BF] focus:outline-none"
+                className="mt-1 w-36 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-teal-700 focus:outline-none"
               />
             </div>
 
@@ -426,9 +428,9 @@ export function AdminDashboardClient() {
         </Card>
 
         {/* Teacher & Admin Profiles List */}
-        <section className="rounded-2xl border border-white/12 bg-[#111B1C]">
-          <div className="border-b border-white/10 px-6 py-4">
-            <h2 className="text-base font-bold tabular-nums text-[#F1F5F4]">
+        <section className="rounded-2xl border border-slate-200 bg-white shadow-sm">
+          <div className="border-b border-slate-200 px-6 py-4">
+            <h2 className="text-base font-bold tabular-nums text-slate-900">
               Teachers &amp; Administrators ({overview?.profiles.length ?? 0})
             </h2>
           </div>
@@ -436,7 +438,7 @@ export function AdminDashboardClient() {
           <div className="overflow-x-auto">
             <table className="w-full border-collapse text-left text-sm">
               <thead>
-                <tr className="border-b border-white/10 bg-[#0B1112] text-xs font-semibold uppercase tracking-wide text-[#9FB0AE]">
+                <tr className="border-b border-slate-200 bg-slate-50 text-xs font-semibold uppercase tracking-wide text-slate-600">
                   <th scope="col" className="px-6 py-3">
                     Name
                   </th>
@@ -454,20 +456,20 @@ export function AdminDashboardClient() {
                   </th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-white/5">
+              <tbody className="divide-y divide-slate-100">
                 {!overview || overview.profiles.length === 0 ? (
                   <tr>
-                    <td colSpan={5} className="px-6 py-8 text-center text-sm text-[#9FB0AE]">
+                    <td colSpan={5} className="px-6 py-8 text-center text-sm text-slate-500">
                       No profiles found.
                     </td>
                   </tr>
                 ) : (
                   overview.profiles.map((p) => (
-                    <tr key={p.id} className="hover:bg-white/[0.02]">
-                      <td className="px-6 py-3 font-medium text-[#F1F5F4]">
+                    <tr key={p.id} className="hover:bg-slate-50">
+                      <td className="px-6 py-3 font-medium text-slate-900">
                         {p.full_name || "--"}
                       </td>
-                      <td className="px-6 py-3 text-xs text-[#CBD5D4]">{p.email}</td>
+                      <td className="px-6 py-3 text-xs text-slate-600">{p.email}</td>
                       <td className="px-6 py-3">
                         <Chip
                           size="sm"
@@ -477,10 +479,10 @@ export function AdminDashboardClient() {
                           {p.role}
                         </Chip>
                       </td>
-                      <td className="px-6 py-3 text-xs tabular-nums text-[#CBD5D4]">
+                      <td className="px-6 py-3 text-xs tabular-nums text-slate-600">
                         {p.courseCount}
                       </td>
-                      <td className="px-6 py-3 text-xs tabular-nums text-[#9FB0AE]">
+                      <td className="px-6 py-3 text-xs tabular-nums text-slate-500">
                         {formatDate(p.created_at)}
                       </td>
                     </tr>

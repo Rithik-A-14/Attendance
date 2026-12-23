@@ -280,7 +280,7 @@ export function ProjectorClient({
   return (
     <div className="min-h-screen flex flex-col bg-slate-950 text-slate-50">
       <header className="border-b border-slate-800 bg-slate-900/90 px-6 py-4">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4">
+        <div className="flex w-full flex-wrap items-center justify-between gap-4 lg:px-4">
           <div className="flex flex-wrap items-center gap-3">
             <Link
               href="/dashboard"
@@ -341,7 +341,7 @@ export function ProjectorClient({
         </div>
       </header>
 
-      <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col justify-center px-6 py-8">
+      <main className="flex w-full flex-1 flex-col justify-center px-6 py-8 lg:px-10">
         {error && (
           <div
             role="alert"
