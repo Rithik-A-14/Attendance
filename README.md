@@ -75,6 +75,22 @@ Traditional paper sign-in sheets and open web forms make proxy attendance trivia
 
 ---
 
+## Screenshots
+
+| Landing Page | Interactive Check-In Simulator |
+| :---: | :---: |
+| ![Landing Page](docs/screenshots/landing.png) | ![Interactive Simulator](docs/screenshots/simulator.png) |
+
+| Teacher Dashboard | Live Attendance Roster |
+| :---: | :---: |
+| ![Teacher Dashboard](docs/screenshots/dashboard.png) | ![Live Attendance Roster](docs/screenshots/roster.png) |
+
+| Projector QR View | Teacher & Admin Sign In |
+| :---: | :---: |
+| ![Projector QR View](docs/screenshots/projector.png) | ![Teacher Sign In](docs/screenshots/login.png) |
+
+---
+
 ## Data Model
 
 ```mermaid
