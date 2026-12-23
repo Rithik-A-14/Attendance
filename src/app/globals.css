@@ -1,13 +1,19 @@
 @import "tailwindcss";
 @import "@heroui/styles";
 
-:root {
+:root,
+.dark,
+[data-theme="dark"] {
   --bg: #0b1112;
+  --background: #0b1112;
   --surface: #111b1c;
+  --surface-secondary: #162324;
   --ink: #f1f5f4;
+  --foreground: #f1f5f4;
   --muted: #9fb0ae;
   --border: rgba(255, 255, 255, 0.12);
   --accent: #2dd4bf;
+  --accent-foreground: #091414;
   --accent-hover: #5eead4;
 }
 

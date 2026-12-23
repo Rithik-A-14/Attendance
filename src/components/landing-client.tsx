@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { Button } from "@heroui/react";
+import { Button, Card, Chip, Tabs } from "@heroui/react";
 import { ArrowRight, CheckCircle2, Lock, MapPin, ShieldAlert } from "lucide-react";
 
 type WorkflowStageKey = "roster" | "projector" | "audit";
@@ -62,9 +62,6 @@ export function LandingClient() {
   const [strictRoster, setStrictRoster] = useState(true);
   const [enrolled, setEnrolled] = useState(true);
   const [deviceReused, setDeviceReused] = useState(false);
-
-  // Interactive Workflow Stage state
-  const [activeStage, setActiveStage] = useState<WorkflowStageKey>("roster");
 
   useEffect(() => {
     const reduced =
@@ -160,7 +157,6 @@ export function LandingClient() {
   const heroImageScale = 1 + scrollProgress * 0.08;
   const heroTextTranslateY = -scrollProgress * 44;
   const heroTextOpacity = Math.max(0.15, 1 - scrollProgress * 0.9);
-  const currentStage = WORKFLOW_STAGES[activeStage];
 
   return (
     <div
@@ -289,7 +285,7 @@ export function LandingClient() {
 
           <div className="mt-10 grid gap-8 lg:grid-cols-12">
             {/* Controls */}
-            <div className="space-y-6 rounded-2xl border border-white/12 bg-[#111B1C] p-6 lg:col-span-6">
+            <Card className="space-y-6 border border-white/12 bg-[#111B1C] p-6 lg:col-span-6">
               <div>
                 <div className="flex items-center justify-between text-sm font-medium">
                   <label htmlFor="sim-distance" className="text-[#F1F5F4]">
@@ -334,61 +330,57 @@ export function LandingClient() {
               </div>
 
               <div className="grid gap-3 sm:grid-cols-2">
-                <button
+                <Button
                   type="button"
-                  onClick={() => setSessionActive((v) => !v)}
-                  className={`flex min-h-[44px] items-center justify-between rounded-xl border px-4 py-2.5 text-left text-xs font-medium transition ${
-                    sessionActive
-                      ? "border-[#2DD4BF]/50 bg-[#0F766E]/20 text-[#F1F5F4]"
-                      : "border-red-400/40 bg-red-950/30 text-red-200"
-                  }`}
+                  variant={sessionActive ? "secondary" : "danger"}
+                  onPress={() => setSessionActive((v) => !v)}
+                  className="flex min-h-[44px] w-full items-center justify-between px-4 text-xs font-medium"
                 >
                   <span>Session Status</span>
                   <span className="font-mono font-bold">{sessionActive ? "active" : "closed"}</span>
-                </button>
+                </Button>
 
-                <button
+                <Button
                   type="button"
-                  onClick={() => setDeviceReused((v) => !v)}
-                  className={`flex min-h-[44px] items-center justify-between rounded-xl border px-4 py-2.5 text-left text-xs font-medium transition ${
-                    !deviceReused
-                      ? "border-white/15 bg-[#0B1112] text-[#F1F5F4]"
-                      : "border-amber-400/50 bg-amber-950/30 text-amber-200"
-                  }`}
+                  variant={!deviceReused ? "secondary" : "danger-soft"}
+                  onPress={() => setDeviceReused((v) => !v)}
+                  className="flex min-h-[44px] w-full items-center justify-between px-4 text-xs font-medium"
                 >
                   <span>Phone Cookie Lock</span>
                   <span className="font-mono font-bold">
                     {deviceReused ? "reused" : "unique"}
                   </span>
-                </button>
+                </Button>
 
-                <button
+                <Button
                   type="button"
-                  onClick={() => setStrictRoster((v) => !v)}
-                  className="flex min-h-[44px] items-center justify-between rounded-xl border border-white/15 bg-[#0B1112] px-4 py-2.5 text-left text-xs font-medium text-[#F1F5F4] transition hover:border-white/30"
+                  variant="secondary"
+                  onPress={() => setStrictRoster((v) => !v)}
+                  className="flex min-h-[44px] w-full items-center justify-between px-4 text-xs font-medium"
                 >
                   <span>Strict Roster Mode</span>
                   <span className="font-mono font-bold text-[#2DD4BF]">
                     {strictRoster ? "ON" : "OFF"}
                   </span>
-                </button>
+                </Button>
 
-                <button
+                <Button
                   type="button"
-                  disabled={!strictRoster}
-                  onClick={() => setEnrolled((v) => !v)}
-                  className="flex min-h-[44px] items-center justify-between rounded-xl border border-white/15 bg-[#0B1112] px-4 py-2.5 text-left text-xs font-medium text-[#F1F5F4] transition hover:border-white/30 disabled:opacity-40"
+                  variant="secondary"
+                  isDisabled={!strictRoster}
+                  onPress={() => setEnrolled((v) => !v)}
+                  className="flex min-h-[44px] w-full items-center justify-between px-4 text-xs font-medium"
                 >
                   <span>Student in Sheet</span>
                   <span className="font-mono font-bold">
                     {enrolled ? "enrolled" : "missing"}
                   </span>
-                </button>
+                </Button>
               </div>
-            </div>
+            </Card>
 
             {/* Live Server Response */}
-            <div className="flex flex-col justify-between rounded-2xl border border-white/12 bg-[#111B1C] p-6 lg:col-span-6">
+            <Card className="flex flex-col justify-between border border-white/12 bg-[#111B1C] p-6 lg:col-span-6">
               <div>
                 <div className="flex items-center justify-between border-b border-white/10 pb-4">
                   <span className="font-mono text-xs text-[#9FB0AE]">POST /api/checkin</span>
@@ -407,15 +399,13 @@ export function LandingClient() {
                     >
                       Reset
                     </Button>
-                    <span
-                      className={`rounded-md px-2.5 py-1 font-mono text-xs font-bold ${
-                        simResult.ok
-                          ? "bg-emerald-500/15 text-emerald-300"
-                          : "bg-red-500/15 text-red-300"
-                      }`}
+                    <Chip
+                      variant="soft"
+                      color={simResult.ok ? "success" : "danger"}
+                      className="font-mono text-xs font-bold"
                     >
                       {simResult.status}
-                    </span>
+                    </Chip>
                   </div>
                 </div>
 
@@ -458,7 +448,7 @@ export function LandingClient() {
                   })}
                 </div>
               </div>
-            </div>
+            </Card>
           </div>
         </div>
       </section>
@@ -466,62 +456,58 @@ export function LandingClient() {
       {/* Interactive Section 2: 3-Stage Classroom Workflow */}
       <section id="workflow" className="border-t border-white/10 bg-[#0E1718] py-20">
         <div className="mx-auto max-w-7xl px-6">
-          <div className="flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
-            <div>
-              <p className="text-xs font-bold uppercase tracking-[0.16em] text-[#2DD4BF]">
-                How It Runs
-              </p>
-              <h2 className="mt-2 text-3xl font-bold tracking-[-0.03em] text-[#F1F5F4] sm:text-4xl">
-                Three steps from Excel roster to CSV export.
-              </h2>
-            </div>
+          <div>
+            <p className="text-xs font-bold uppercase tracking-[0.16em] text-[#2DD4BF]">
+              How It Runs
+            </p>
+            <h2 className="mt-2 text-3xl font-bold tracking-[-0.03em] text-[#F1F5F4] sm:text-4xl">
+              Three steps from Excel roster to CSV export.
+            </h2>
+          </div>
 
-            <div role="tablist" aria-label="Workflow stages" className="flex flex-wrap gap-2">
-              {(Object.keys(WORKFLOW_STAGES) as WorkflowStageKey[]).map((key) => {
-                const selected = activeStage === key;
-                return (
-                  <button
-                    key={key}
-                    role="tab"
-                    type="button"
-                    aria-selected={selected}
-                    onClick={() => setActiveStage(key)}
-                    className={`min-h-[44px] rounded-lg px-4 py-2 text-xs font-bold transition ${
-                      selected
-                        ? "bg-[#2DD4BF] text-[#091414]"
-                        : "border border-white/15 bg-[#0B1112] text-[#CBD5D4] hover:border-white/35"
-                    }`}
-                  >
+          <Tabs defaultSelectedKey="roster" className="mt-8 w-full">
+            <Tabs.ListContainer>
+              <Tabs.List aria-label="Workflow stages" className="flex flex-wrap gap-2">
+                {(Object.keys(WORKFLOW_STAGES) as WorkflowStageKey[]).map((key) => (
+                  <Tabs.Tab key={key} id={key} className="min-h-[44px] px-4 text-xs font-bold">
                     {WORKFLOW_STAGES[key].step} · {WORKFLOW_STAGES[key].title}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
+                    <Tabs.Indicator />
+                  </Tabs.Tab>
+                ))}
+              </Tabs.List>
+            </Tabs.ListContainer>
 
-          <div className="mt-8 grid gap-8 rounded-2xl border border-white/12 bg-[#111B1C] p-6 sm:p-8 lg:grid-cols-12">
-            <div className="lg:col-span-6">
-              <span className="font-mono text-xs font-bold text-[#2DD4BF]">
-                STEP {currentStage.step}
-              </span>
-              <h3 className="mt-2 text-2xl font-bold tracking-tight text-[#F1F5F4]">
-                {currentStage.title}
-              </h3>
-              <p className="mt-3 text-base leading-relaxed text-[#CBD5D4]">
-                {currentStage.summary}
-              </p>
-            </div>
-            <div className="divide-y divide-white/10 rounded-xl border border-white/10 bg-[#0B1112] lg:col-span-6">
-              {currentStage.details.map((item) => (
-                <div key={item.label} className="flex items-center justify-between gap-4 px-4 py-3.5 text-sm">
-                  <span className="text-[#9FB0AE]">{item.label}</span>
-                  <span className="text-right font-mono text-xs font-bold text-[#F1F5F4]">
-                    {item.value}
-                  </span>
-                </div>
-              ))}
-            </div>
-          </div>
+            {(Object.keys(WORKFLOW_STAGES) as WorkflowStageKey[]).map((key) => {
+              const stage = WORKFLOW_STAGES[key];
+              return (
+                <Tabs.Panel key={key} id={key} className="mt-6">
+                  <Card className="grid gap-8 border border-white/12 bg-[#111B1C] p-6 sm:p-8 lg:grid-cols-12">
+                    <div className="lg:col-span-6">
+                      <span className="font-mono text-xs font-bold text-[#2DD4BF]">
+                        STEP {stage.step}
+                      </span>
+                      <h3 className="mt-2 text-2xl font-bold tracking-tight text-[#F1F5F4]">
+                        {stage.title}
+                      </h3>
+                      <p className="mt-3 text-base leading-relaxed text-[#CBD5D4]">
+                        {stage.summary}
+                      </p>
+                    </div>
+                    <div className="divide-y divide-white/10 rounded-xl border border-white/10 bg-[#0B1112] lg:col-span-6">
+                      {stage.details.map((item) => (
+                        <div key={item.label} className="flex items-center justify-between gap-4 px-4 py-3.5 text-sm">
+                          <span className="text-[#9FB0AE]">{item.label}</span>
+                          <span className="text-right font-mono text-xs font-bold text-[#F1F5F4]">
+                            {item.value}
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  </Card>
+                </Tabs.Panel>
+              );
+            })}
+          </Tabs>
         </div>
       </section>
 

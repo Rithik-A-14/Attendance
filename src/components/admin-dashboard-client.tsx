@@ -4,7 +4,6 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
-  AlertTriangle,
   ArrowLeft,
   BookOpen,
   Calendar,
@@ -16,6 +15,7 @@ import {
   Trash2,
   Users,
 } from "lucide-react";
+import { Alert, Button, Card, Chip } from "@heroui/react";
 import { CommandMenu, type CommandAction } from "./command-menu";
 
 const ADMIN_OVERVIEW_CACHE_KEY = "att_admin_overview_v1";
@@ -281,37 +281,42 @@ export function AdminDashboardClient() {
         </div>
 
         {overview?.serviceRoleWarning && (
-          <div
-            role="alert"
-            className="flex items-start gap-2.5 rounded-xl border border-amber-400/40 bg-amber-950/30 px-4 py-3 text-sm text-amber-200"
-          >
-            <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-300" aria-hidden="true" />
-            <div>
-              <p className="font-semibold">Service Role Key Attention Needed</p>
-              <p className="mt-0.5 text-xs text-amber-200/80">{overview.serviceRoleWarning}</p>
-            </div>
-          </div>
+          <Alert status="warning" className="border border-amber-400/40 bg-amber-950/30 text-amber-200">
+            <Alert.Indicator />
+            <Alert.Content>
+              <Alert.Title className="font-semibold text-amber-100">Service Role Key Attention Needed</Alert.Title>
+              <Alert.Description className="text-xs text-amber-200/80">
+                {overview.serviceRoleWarning}
+              </Alert.Description>
+            </Alert.Content>
+          </Alert>
         )}
 
         {error && (
-          <div role="alert" className="rounded-xl border border-red-400/40 bg-red-950/40 px-4 py-3 text-sm text-red-200">
-            {error}
-          </div>
+          <Alert status="danger" className="border border-red-400/40 bg-red-950/40 text-red-200">
+            <Alert.Indicator />
+            <Alert.Content>
+              <Alert.Description className="text-sm text-red-200">{error}</Alert.Description>
+            </Alert.Content>
+          </Alert>
         )}
 
         {purgeResult && (
-          <div role="status" className="rounded-xl border border-[#2DD4BF]/40 bg-[#0F766E]/25 px-4 py-3 text-sm text-[#F1F5F4]">
-            <p className="font-semibold">{purgeResult.message}</p>
-            <p className="mt-0.5 text-xs tabular-nums text-[#2DD4BF]">
-              Cutoff timestamp: {new Date(purgeResult.cutoffIso).toLocaleString()} ({purgeResult.daysOld} day retention)
-            </p>
-          </div>
+          <Alert status="accent" className="border border-[#2DD4BF]/40 bg-[#0F766E]/25 text-[#F1F5F4]">
+            <Alert.Indicator />
+            <Alert.Content>
+              <Alert.Title className="font-semibold text-[#F1F5F4]">{purgeResult.message}</Alert.Title>
+              <Alert.Description className="text-xs tabular-nums text-[#2DD4BF]">
+                Cutoff timestamp: {new Date(purgeResult.cutoffIso).toLocaleString()} ({purgeResult.daysOld} day retention)
+              </Alert.Description>
+            </Alert.Content>
+          </Alert>
         )}
 
         {/* Overview Cards */}
         {overview && (
           <section className="grid grid-cols-2 gap-4 sm:grid-cols-4">
-            <div className="rounded-2xl border border-white/12 bg-[#111B1C] p-5">
+            <Card className="border border-white/12 bg-[#111B1C] p-5">
               <div className="flex items-center justify-between text-xs font-medium text-[#9FB0AE]">
                 <span>Profiles</span>
                 <Users className="h-4 w-4 text-[#2DD4BF]" aria-hidden="true" />
@@ -323,9 +328,9 @@ export function AdminDashboardClient() {
                 {overview.counts.teachers} teachers · {overview.counts.admins} admin
                 {overview.counts.admins === 1 ? "" : "s"}
               </p>
-            </div>
+            </Card>
 
-            <div className="rounded-2xl border border-white/12 bg-[#111B1C] p-5">
+            <Card className="border border-white/12 bg-[#111B1C] p-5">
               <div className="flex items-center justify-between text-xs font-medium text-[#9FB0AE]">
                 <span>Classrooms</span>
                 <BookOpen className="h-4 w-4 text-[#2DD4BF]" aria-hidden="true" />
@@ -334,9 +339,9 @@ export function AdminDashboardClient() {
                 {overview.counts.courses}
               </p>
               <p className="mt-1 text-xs text-[#9FB0AE]">Active courses</p>
-            </div>
+            </Card>
 
-            <div className="rounded-2xl border border-white/12 bg-[#111B1C] p-5">
+            <Card className="border border-white/12 bg-[#111B1C] p-5">
               <div className="flex items-center justify-between text-xs font-medium text-[#9FB0AE]">
                 <span>Sessions</span>
                 <Calendar className="h-4 w-4 text-[#2DD4BF]" aria-hidden="true" />
@@ -347,9 +352,9 @@ export function AdminDashboardClient() {
               <p className="mt-1 text-xs tabular-nums text-[#9FB0AE]">
                 {overview.counts.activeSessions} live now
               </p>
-            </div>
+            </Card>
 
-            <div className="rounded-2xl border border-white/12 bg-[#111B1C] p-5">
+            <Card className="border border-white/12 bg-[#111B1C] p-5">
               <div className="flex items-center justify-between text-xs font-medium text-[#9FB0AE]">
                 <span>Stored Selfies</span>
                 <Camera className="h-4 w-4 text-[#2DD4BF]" aria-hidden="true" />
@@ -358,12 +363,12 @@ export function AdminDashboardClient() {
                 {overview.counts.selfiesStored}
               </p>
               <p className="mt-1 text-xs text-[#9FB0AE]">In private storage bucket</p>
-            </div>
+            </Card>
           </section>
         )}
 
         {/* Selfie Retention Controls */}
-        <section className="rounded-2xl border border-white/12 bg-[#111B1C] p-6">
+        <Card className="border border-white/12 bg-[#111B1C] p-6">
           <h2 className="text-base font-bold text-[#F1F5F4]">Selfie Retention Purge</h2>
           <p className="mt-1 text-xs text-[#9FB0AE]">
             Delete student selfie images older than the retention window from the private{" "}
@@ -391,25 +396,24 @@ export function AdminDashboardClient() {
 
             <div className="flex items-center gap-1.5">
               {[7, 30, 90].map((preset) => (
-                <button
+                <Button
                   key={preset}
                   type="button"
-                  onClick={() => setDaysOld(String(preset))}
-                  className={`min-h-[44px] rounded-lg border px-2.5 py-2 text-xs font-medium tabular-nums transition ${
-                    daysOld === String(preset)
-                      ? "border-[#2DD4BF] bg-[#0F766E]/30 text-[#2DD4BF]"
-                      : "border-white/15 bg-[#0B1112] text-[#CBD5D4] hover:border-white/30"
-                  }`}
+                  size="sm"
+                  variant={daysOld === String(preset) ? "primary" : "secondary"}
+                  onPress={() => setDaysOld(String(preset))}
+                  className="min-h-[44px] tabular-nums"
                 >
                   {preset}d
-                </button>
+                </Button>
               ))}
             </div>
 
-            <button
+            <Button
               type="submit"
-              disabled={purging}
-              className="inline-flex min-h-[44px] items-center gap-2 rounded-lg bg-red-600 px-4 py-2 text-sm font-bold text-white transition hover:bg-red-500 disabled:opacity-50"
+              variant="danger"
+              isDisabled={purging}
+              className="min-h-[44px] font-bold"
             >
               {purging ? (
                 <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
@@ -417,9 +421,9 @@ export function AdminDashboardClient() {
                 <Trash2 className="h-4 w-4" aria-hidden="true" />
               )}
               Purge Expired Selfies
-            </button>
+            </Button>
           </form>
-        </section>
+        </Card>
 
         {/* Teacher & Admin Profiles List */}
         <section className="rounded-2xl border border-white/12 bg-[#111B1C]">
@@ -465,15 +469,13 @@ export function AdminDashboardClient() {
                       </td>
                       <td className="px-6 py-3 text-xs text-[#CBD5D4]">{p.email}</td>
                       <td className="px-6 py-3">
-                        <span
-                          className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${
-                            p.role === "admin"
-                              ? "bg-[#0F766E]/30 text-[#2DD4BF]"
-                              : "bg-white/10 text-[#CBD5D4]"
-                          }`}
+                        <Chip
+                          size="sm"
+                          variant="soft"
+                          color={p.role === "admin" ? "accent" : "default"}
                         >
                           {p.role}
-                        </span>
+                        </Chip>
                       </td>
                       <td className="px-6 py-3 text-xs tabular-nums text-[#CBD5D4]">
                         {p.courseCount}

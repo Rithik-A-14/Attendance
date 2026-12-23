@@ -16,6 +16,7 @@ import {
   Shield,
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
+import { Alert, Button, Card, Chip } from "@heroui/react";
 import { CommandMenu, type CommandAction } from "./command-menu";
 import { RosterUpload } from "./roster-upload";
 import type { NormalizedStudentRow } from "@/lib/roster/parse-spreadsheet";
@@ -335,15 +336,17 @@ export function DashboardClient({ userEmail, initialCourses }: DashboardClientPr
               <Shield className="h-3.5 w-3.5 text-[#2DD4BF]" aria-hidden="true" />
               Admin
             </Link>
-            <button
+            <Button
               type="button"
+              size="sm"
+              variant="secondary"
               data-no-prerender
-              onClick={handleSignOut}
-              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg border border-white/15 bg-[#0B1112] px-3 py-1.5 text-xs font-medium text-[#CBD5D4] transition hover:border-white/30 hover:text-[#F1F5F4]"
+              onPress={handleSignOut}
+              className="min-h-[44px]"
             >
               <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
               Sign Out
-            </button>
+            </Button>
           </div>
         </div>
       </header>
@@ -361,27 +364,32 @@ export function DashboardClient({ userEmail, initialCourses }: DashboardClientPr
               </p>
             )}
           </div>
-          <button
+          <Button
             type="button"
-            onClick={() => setShowForm((v) => !v)}
-            className="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg bg-[#2DD4BF] px-4 py-2 text-sm font-bold text-[#091414] transition hover:bg-[#5EEAD4]"
+            variant={showForm ? "secondary" : "primary"}
+            onPress={() => setShowForm((v) => !v)}
+            className="min-h-[44px] font-bold"
           >
             <Plus className="h-4 w-4" aria-hidden="true" />
             {showForm ? "Cancel" : "New Classroom"}
-          </button>
+          </Button>
         </div>
 
         {showForm && (
+          <Card className="mt-6 border border-white/12 bg-[#111B1C] p-6">
           <form
             onSubmit={handleCreateCourse}
-            className="mt-6 space-y-5 rounded-2xl border border-white/12 bg-[#111B1C] p-6"
+            className="space-y-5"
           >
             <h2 className="text-lg font-bold text-[#F1F5F4]">Create Classroom</h2>
 
             {error && (
-              <div role="alert" className="rounded-lg border border-red-400/40 bg-red-950/40 px-3.5 py-2.5 text-sm text-red-200">
-                {error}
-              </div>
+              <Alert status="danger" className="border border-red-400/40 bg-red-950/40 text-red-200">
+                <Alert.Indicator />
+                <Alert.Content>
+                  <Alert.Description className="text-sm text-red-200">{error}</Alert.Description>
+                </Alert.Content>
+              </Alert>
             )}
 
             <div className="grid gap-4 sm:grid-cols-2">
@@ -479,14 +487,16 @@ export function DashboardClient({ userEmail, initialCourses }: DashboardClientPr
             </div>
 
             <div className="flex flex-wrap items-center justify-between gap-3">
-              <button
+              <Button
                 type="button"
-                onClick={useCurrentLocation}
-                className="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg border border-white/15 bg-[#0B1112] px-3 py-1.5 text-xs font-medium text-[#CBD5D4] transition hover:border-white/30 hover:text-[#F1F5F4]"
+                size="sm"
+                variant="secondary"
+                onPress={useCurrentLocation}
+                className="min-h-[44px]"
               >
                 <MapPin className="h-3.5 w-3.5 text-[#2DD4BF]" aria-hidden="true" />
                 Use My Current Location
-              </button>
+              </Button>
 
               <label className="inline-flex items-center gap-2 text-xs text-[#CBD5D4]">
                 <input
@@ -511,18 +521,20 @@ export function DashboardClient({ userEmail, initialCourses }: DashboardClientPr
             <RosterUpload onStudentsReady={handleStudentsReady} />
 
             <div className="flex justify-end">
-              <button
+              <Button
                 type="submit"
-                disabled={submitting}
-                className="inline-flex min-h-[44px] items-center gap-2 rounded-lg bg-[#2DD4BF] px-5 py-2.5 text-sm font-bold text-[#091414] transition hover:bg-[#5EEAD4] disabled:opacity-50"
+                variant="primary"
+                isDisabled={submitting}
+                className="min-h-[44px] font-bold"
               >
                 {submitting && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
                 <span className="tabular-nums">
                   {submitting ? `Saving… ${(activeElapsedMs / 1000).toFixed(1)}s` : "Save Classroom"}
                 </span>
-              </button>
+              </Button>
             </div>
           </form>
+          </Card>
         )}
 
         <section className="mt-8 grid gap-4 sm:grid-cols-2">
@@ -538,15 +550,15 @@ export function DashboardClient({ userEmail, initialCourses }: DashboardClientPr
             courses.map((c) => {
               const count = c.course_students?.[0]?.count ?? 0;
               return (
-                <div
+                <Card
                   key={c.id}
-                  className="flex flex-col justify-between rounded-2xl border border-white/12 bg-[#111B1C] p-5"
+                  className="flex flex-col justify-between border border-white/12 bg-[#111B1C] p-5"
                 >
                   <div>
                     <div className="flex items-center justify-between">
-                      <span className="rounded-md bg-[#0F766E]/30 px-2 py-0.5 font-mono text-xs font-bold text-[#2DD4BF]">
+                      <Chip size="sm" variant="soft" color="accent" className="font-mono font-bold">
                         {c.code}
-                      </span>
+                      </Chip>
                       <span className="inline-flex items-center gap-1 text-xs tabular-nums text-[#9FB0AE]">
                         <Users className="h-3.5 w-3.5" aria-hidden="true" />
                         {count} students
@@ -557,17 +569,19 @@ export function DashboardClient({ userEmail, initialCourses }: DashboardClientPr
                       <span className="font-mono tabular-nums">
                         Geofence: {c.default_lat.toFixed(4)}, {c.default_lng.toFixed(4)} · {c.default_radius_m}m
                       </span>
-                      <button
+                      <Button
                         type="button"
-                        onClick={() =>
+                        size="sm"
+                        variant="ghost"
+                        onPress={() =>
                           editingCourseId === c.id
                             ? setEditingCourseId(null)
                             : startEditingGeofence(c)
                         }
-                        className="font-semibold text-[#2DD4BF] hover:underline"
+                        className="h-auto min-h-0 px-1.5 py-0.5 text-xs font-semibold text-[#2DD4BF]"
                       >
                         {editingCourseId === c.id ? "Close" : "Edit Geofence"}
-                      </button>
+                      </Button>
                     </div>
                     {editingCourseId === c.id && (
                       <form
@@ -616,21 +630,25 @@ export function DashboardClient({ userEmail, initialCourses }: DashboardClientPr
                           </label>
                         </div>
                         <div className="flex flex-wrap items-center justify-between gap-2">
-                          <button
+                          <Button
                             type="button"
-                            onClick={useCurrentLocationForEdit}
-                            className="inline-flex min-h-[36px] items-center gap-1 rounded-md border border-white/15 bg-[#111B1C] px-2.5 py-1 text-[11px] font-medium text-[#CBD5D4] hover:border-white/30"
+                            size="sm"
+                            variant="secondary"
+                            onPress={useCurrentLocationForEdit}
+                            className="min-h-[36px] text-[11px]"
                           >
                             <MapPin className="h-3 w-3 text-[#2DD4BF]" aria-hidden="true" />
                             Use GPS
-                          </button>
-                          <button
+                          </Button>
+                          <Button
                             type="submit"
-                            disabled={savingGeofence}
-                            className="inline-flex min-h-[36px] items-center gap-1 rounded-md bg-[#2DD4BF] px-3 py-1 text-[11px] font-bold text-[#091414] hover:bg-[#5EEAD4] disabled:opacity-50"
+                            size="sm"
+                            variant="primary"
+                            isDisabled={savingGeofence}
+                            className="min-h-[36px] text-[11px] font-bold"
                           >
                             {savingGeofence ? `Saving… ${(activeElapsedMs / 1000).toFixed(1)}s` : "Save"}
-                          </button>
+                          </Button>
                         </div>
                       </form>
                     )}
@@ -642,11 +660,13 @@ export function DashboardClient({ userEmail, initialCourses }: DashboardClientPr
                       </p>
                     )}
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <button
+                      <Button
                         type="button"
-                        onClick={() => void handleStartSession(c.id)}
-                        disabled={startingCourseId !== null}
-                        className="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg bg-[#0F766E] px-3.5 py-2 text-xs font-bold text-white transition hover:bg-[#14B8A6] hover:text-[#091414] disabled:opacity-50"
+                        size="sm"
+                        variant="primary"
+                        onPress={() => void handleStartSession(c.id)}
+                        isDisabled={startingCourseId !== null}
+                        className="min-h-[44px] font-bold"
                       >
                         {startingCourseId === c.id ? (
                           <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
@@ -658,7 +678,7 @@ export function DashboardClient({ userEmail, initialCourses }: DashboardClientPr
                             ? `Starting… ${(activeElapsedMs / 1000).toFixed(1)}s`
                             : "Start Live Session"}
                         </span>
-                      </button>
+                      </Button>
 
                       <Link
                         href={`/dashboard/courses/${c.id}`}
@@ -669,7 +689,7 @@ export function DashboardClient({ userEmail, initialCourses }: DashboardClientPr
                       </Link>
                     </div>
                   </div>
-                </div>
+                </Card>
               );
             })
           )}

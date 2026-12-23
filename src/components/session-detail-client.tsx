@@ -31,6 +31,7 @@ import {
   X,
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
+import { Alert, Button, Card, Chip } from "@heroui/react";
 import { CommandMenu, type CommandAction } from "./command-menu";
 
 export type RosterStatus = "present" | "absent" | "excused" | "rejected";
@@ -619,18 +620,20 @@ export function SessionDetailClient({
               {realtimeLive ? "Realtime Live" : "Connecting Realtime"}
             </span>
 
-            <button
+            <Button
               type="button"
-              onClick={() => void refreshAttendance(true)}
-              disabled={refreshing}
-              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg border border-white/15 bg-[#0B1112] px-3 py-1.5 text-xs font-medium text-[#CBD5D4] transition hover:border-white/30 hover:text-[#F1F5F4] disabled:opacity-50 sm:min-h-0"
+              size="sm"
+              variant="secondary"
+              onPress={() => void refreshAttendance(true)}
+              isDisabled={refreshing}
+              className="min-h-[44px] sm:min-h-0"
             >
               <RefreshCw
                 className={`h-3.5 w-3.5 ${refreshing ? "animate-spin" : ""}`}
                 aria-hidden="true"
               />
               Refresh
-            </button>
+            </Button>
 
             <a
               href={`/api/sessions/${session.id}/export`}
@@ -654,27 +657,26 @@ export function SessionDetailClient({
 
       <main className="mx-auto max-w-6xl space-y-6 px-6 py-8">
         {/* Session metadata header */}
-        <section className="flex flex-wrap items-start justify-between gap-4 rounded-2xl border border-white/12 bg-[#111B1C] p-6">
+        <Card className="flex flex-row flex-wrap items-start justify-between gap-4 border border-white/12 bg-[#111B1C] p-6">
           <div>
             <div className="flex flex-wrap items-center gap-2.5">
               {course && (
-                <span className="rounded-md bg-[#0F766E]/30 px-2.5 py-0.5 font-mono text-xs font-bold text-[#2DD4BF]">
+                <Chip size="sm" variant="soft" color="accent" className="font-mono font-bold">
                   {course.code}
-                </span>
+                </Chip>
               )}
-              <span
-                className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${
-                  session.status === "active"
-                    ? "bg-emerald-500/15 text-emerald-300"
-                    : "bg-white/10 text-[#CBD5D4]"
-                }`}
+              <Chip
+                size="sm"
+                variant="soft"
+                color={session.status === "active" ? "success" : "default"}
+                className="font-semibold"
               >
                 {session.status === "active" ? "Active Session" : "Closed"}
-              </span>
+              </Chip>
               {course?.strict_roster && (
-                <span className="rounded-full bg-amber-500/15 px-2.5 py-0.5 text-xs font-medium text-amber-300">
+                <Chip size="sm" variant="soft" color="warning" className="font-medium">
                   Strict Roster
-                </span>
+                </Chip>
               )}
               {lastTimingNote && (
                 <span className="font-mono text-xs tabular-nums text-[#2DD4BF]">
@@ -697,35 +699,40 @@ export function SessionDetailClient({
           </div>
 
           {session.status === "active" && (
-            <button
+            <Button
               type="button"
-              onClick={handleCloseSession}
-              disabled={closingSession || pendingClose}
-              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg border border-red-400/40 bg-red-950/40 px-3.5 py-2 text-xs font-semibold text-red-200 transition hover:bg-red-950/70 disabled:opacity-50 sm:min-h-0"
+              size="sm"
+              variant="danger-soft"
+              onPress={handleCloseSession}
+              isDisabled={closingSession || pendingClose}
+              className="min-h-[44px] sm:min-h-0"
             >
               {(closingSession || pendingClose) && (
                 <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
               )}
               {pendingClose ? "Closing..." : "End Session"}
-            </button>
+            </Button>
           )}
-        </section>
+        </Card>
 
         {error && (
-          <div
-            role="alert"
-            className="flex items-center justify-between rounded-xl border border-red-400/40 bg-red-950/40 px-4 py-3 text-sm text-red-200"
-          >
-            <span>{error}</span>
-            <button
+          <Alert status="danger" className="flex items-center justify-between border border-red-400/40 bg-red-950/40 text-red-200">
+            <Alert.Indicator />
+            <Alert.Content className="flex-1">
+              <Alert.Description className="text-sm text-red-200">{error}</Alert.Description>
+            </Alert.Content>
+            <Button
               type="button"
-              onClick={() => setError(null)}
+              size="sm"
+              variant="ghost"
+              isIconOnly
+              onPress={() => setError(null)}
               aria-label="Dismiss error"
-              className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg sm:min-h-0 sm:min-w-0"
+              className="min-h-[44px] min-w-[44px] text-red-200 sm:min-h-0 sm:min-w-0"
             >
               <X className="h-4 w-4" />
-            </button>
-          </div>
+            </Button>
+          </Alert>
         )}
 
         {/* Summary Cards */}
@@ -733,70 +740,78 @@ export function SessionDetailClient({
           <button
             type="button"
             onClick={() => runViewTransition(() => setFilter("present"))}
-            className="rounded-2xl border border-emerald-400/30 bg-[#111B1C] p-4 text-left transition hover:border-emerald-400/60"
+            className="text-left"
           >
-            <div className="flex items-center justify-between text-xs font-medium text-emerald-300">
-              <span>Present</span>
-              <UserCheck className="h-4 w-4" aria-hidden="true" />
-            </div>
-            <p className="mt-2 text-3xl font-bold tabular-nums text-[#F1F5F4]">
-              {optimisticCounts.present}
-            </p>
-            <p className="mt-1 text-xs tabular-nums text-[#9FB0AE]">
-              {optimisticCounts.total > 0
-                ? `${Math.round((optimisticCounts.present / optimisticCounts.total) * 100)}% of ${optimisticCounts.total}`
-                : "0 students"}
-            </p>
+            <Card className="h-full border border-emerald-400/30 bg-[#111B1C] p-4 transition hover:border-emerald-400/60">
+              <div className="flex items-center justify-between text-xs font-medium text-emerald-300">
+                <span>Present</span>
+                <UserCheck className="h-4 w-4" aria-hidden="true" />
+              </div>
+              <p className="mt-2 text-3xl font-bold tabular-nums text-[#F1F5F4]">
+                {optimisticCounts.present}
+              </p>
+              <p className="mt-1 text-xs tabular-nums text-[#9FB0AE]">
+                {optimisticCounts.total > 0
+                  ? `${Math.round((optimisticCounts.present / optimisticCounts.total) * 100)}% of ${optimisticCounts.total}`
+                  : "0 students"}
+              </p>
+            </Card>
           </button>
 
           <button
             type="button"
             onClick={() => runViewTransition(() => setFilter("absent"))}
-            className="rounded-2xl border border-white/12 bg-[#111B1C] p-4 text-left transition hover:border-white/30"
+            className="text-left"
           >
-            <div className="flex items-center justify-between text-xs font-medium text-[#CBD5D4]">
-              <span>Absent</span>
-              <UserMinus className="h-4 w-4" aria-hidden="true" />
-            </div>
-            <p className="mt-2 text-3xl font-bold tabular-nums text-[#F1F5F4]">
-              {optimisticCounts.absent}
-            </p>
-            <p className="mt-1 text-xs text-[#9FB0AE]">Enrolled without check-in</p>
+            <Card className="h-full border border-white/12 bg-[#111B1C] p-4 transition hover:border-white/30">
+              <div className="flex items-center justify-between text-xs font-medium text-[#CBD5D4]">
+                <span>Absent</span>
+                <UserMinus className="h-4 w-4" aria-hidden="true" />
+              </div>
+              <p className="mt-2 text-3xl font-bold tabular-nums text-[#F1F5F4]">
+                {optimisticCounts.absent}
+              </p>
+              <p className="mt-1 text-xs text-[#9FB0AE]">Enrolled without check-in</p>
+            </Card>
           </button>
 
           <button
             type="button"
             onClick={() => runViewTransition(() => setFilter("excused"))}
-            className="rounded-2xl border border-sky-400/30 bg-[#111B1C] p-4 text-left transition hover:border-sky-400/60"
+            className="text-left"
           >
-            <div className="flex items-center justify-between text-xs font-medium text-sky-300">
-              <span>Excused</span>
-              <Users className="h-4 w-4" aria-hidden="true" />
-            </div>
-            <p className="mt-2 text-3xl font-bold tabular-nums text-[#F1F5F4]">
-              {optimisticCounts.excused}
-            </p>
-            <p className="mt-1 text-xs text-[#9FB0AE]">Teacher excused</p>
+            <Card className="h-full border border-sky-400/30 bg-[#111B1C] p-4 transition hover:border-sky-400/60">
+              <div className="flex items-center justify-between text-xs font-medium text-sky-300">
+                <span>Excused</span>
+                <Users className="h-4 w-4" aria-hidden="true" />
+              </div>
+              <p className="mt-2 text-3xl font-bold tabular-nums text-[#F1F5F4]">
+                {optimisticCounts.excused}
+              </p>
+              <p className="mt-1 text-xs text-[#9FB0AE]">Teacher excused</p>
+            </Card>
           </button>
 
           <button
             type="button"
             onClick={() => runViewTransition(() => setFilter("rejected"))}
-            className="rounded-2xl border border-red-400/30 bg-[#111B1C] p-4 text-left transition hover:border-red-400/60"
+            className="text-left"
           >
-            <div className="flex items-center justify-between text-xs font-medium text-red-300">
-              <span>Rejected</span>
-              <UserX className="h-4 w-4" aria-hidden="true" />
-            </div>
-            <p className="mt-2 text-3xl font-bold tabular-nums text-[#F1F5F4]">
-              {optimisticCounts.rejected}
-            </p>
-            <p className="mt-1 text-xs text-[#9FB0AE]">Flagged or denied</p>
+            <Card className="h-full border border-red-400/30 bg-[#111B1C] p-4 transition hover:border-red-400/60">
+              <div className="flex items-center justify-between text-xs font-medium text-red-300">
+                <span>Rejected</span>
+                <UserX className="h-4 w-4" aria-hidden="true" />
+              </div>
+              <p className="mt-2 text-3xl font-bold tabular-nums text-[#F1F5F4]">
+                {optimisticCounts.rejected}
+              </p>
+              <p className="mt-1 text-xs text-[#9FB0AE]">Flagged or denied</p>
+            </Card>
           </button>
         </section>
 
         {/* Manual Override / Add Student Form */}
-        <section className="rounded-2xl border border-white/12 bg-[#111B1C] p-5">
+        <Card className="border border-white/12 bg-[#111B1C] p-5">
           <div className="flex items-center gap-2">
             <Plus className="h-4 w-4 text-[#2DD4BF]" aria-hidden="true" />
             <h2 className="text-sm font-bold text-[#F1F5F4]">Add or Override Student Manually</h2>
@@ -868,10 +883,11 @@ export function SessionDetailClient({
               </select>
             </div>
 
-            <button
+            <Button
               type="submit"
-              disabled={addingStudent}
-              className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-lg bg-[#2DD4BF] px-4 text-sm font-bold text-[#091414] transition hover:bg-[#5EEAD4] disabled:opacity-50 sm:h-[38px] sm:min-h-0"
+              variant="primary"
+              isDisabled={addingStudent}
+              className="min-h-[44px] font-bold sm:h-[38px] sm:min-h-0"
             >
               {addingStudent ? (
                 <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
@@ -879,9 +895,9 @@ export function SessionDetailClient({
                 <Check className="h-4 w-4" aria-hidden="true" />
               )}
               Save Entry
-            </button>
+            </Button>
           </form>
-        </section>
+        </Card>
 
         {/* Filter Tabs + Search + Table */}
         <section className="rounded-2xl border border-white/12 bg-[#111B1C]">
@@ -976,9 +992,9 @@ export function SessionDetailClient({
                               {entry.roll_no}
                             </span>
                             {!entry.in_roster && (
-                              <span className="rounded bg-amber-500/15 px-1.5 py-0.5 text-[10px] font-medium text-amber-300">
+                              <Chip size="sm" variant="soft" color="warning" className="text-[10px]">
                                 Walk-in
-                              </span>
+                              </Chip>
                             )}
                           </div>
                           {entry.full_name && (
@@ -1064,15 +1080,17 @@ export function SessionDetailClient({
                                   : "bg-[#0B1112] text-red-300 border-red-400/30 hover:bg-red-500/15",
                               };
                               return (
-                                <button
+                                <Button
                                   key={targetStatus}
                                   type="button"
-                                  disabled={isUpdating || isCurrent}
-                                  onClick={() => handleOverride(entry, targetStatus)}
-                                  className={`min-h-[44px] rounded-md border px-2.5 py-1 text-xs font-medium transition disabled:opacity-60 sm:min-h-0 sm:px-2 ${styleMap[targetStatus]}`}
+                                  size="sm"
+                                  variant="secondary"
+                                  isDisabled={isUpdating || isCurrent}
+                                  onPress={() => handleOverride(entry, targetStatus)}
+                                  className={`min-h-[44px] rounded-md border px-2.5 py-1 text-xs font-medium sm:min-h-0 sm:px-2 ${styleMap[targetStatus]}`}
                                 >
                                   {STATUS_LABEL[targetStatus]}
-                                </button>
+                                </Button>
                               );
                             })}
                           </div>
